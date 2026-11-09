@@ -255,7 +255,7 @@ if command -v ugrep &>/dev/null; then
     alias fgrep='ugrep -F --color=auto'
     alias egrep='ugrep -E --color=auto'
 fi
-alias hw='hwinfo --short'                          # Hardware Info
+command -v hwinfo &>/dev/null && alias hw='hwinfo --short'      # Hardware Info
 command -v expac &>/dev/null && alias big="expac -H M '%m\t%n' | sort -h | nl"      # installed packages by size (MB)
 command -v pacman &>/dev/null && alias gitpkg='pacman -Q | grep -i "\-git" | wc -l' # count of -git packages
 alias ip='ip -color'
@@ -276,7 +276,7 @@ if command -v pacman &>/dev/null; then
     alias apt-get='man pacman'
 fi
 alias please='sudo'
-alias helpme='cht.sh --shell'
+command -v cht.sh &>/dev/null && alias helpme='cht.sh --shell'
 command -v pacdiff &>/dev/null && alias pacdiff='sudo -H DIFFPROG=meld pacdiff'
 
 # Cleanup orphaned packages
