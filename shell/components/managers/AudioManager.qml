@@ -403,6 +403,8 @@ QtObject {
         interval: 2000
     }
 
+    readonly property var refreshingFacilities: ["sink", "source", "server", "card"]
+
     property Process pulseEventMonitor: Process {
         command: ["pactl", "subscribe"]
         running: !audioManager.monitorRestartTimer.running
@@ -410,11 +412,8 @@ QtObject {
 
         stdout: SplitParser {
             onRead: data => {
-                if (data.includes("Event") && (
-                    data.includes("sink") ||
-                    data.includes("source") ||
-                    data.includes("server") ||
-                    data.includes("card"))) {
+                const facility = data.match(/^Event '[^']*' on ([a-z-]+)/)
+                if (facility && audioManager.refreshingFacilities.includes(facility[1])) {
                     audioDebounceTimer.restart()
                 }
             }
