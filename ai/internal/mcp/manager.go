@@ -2,6 +2,7 @@ package mcp
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"sort"
@@ -12,6 +13,8 @@ import (
 
 // Bounds initialize + tools/list so a server that never replies can't hang startup.
 const handshakeTimeout = 15 * time.Second
+
+var errManagerClosed = errors.New("mcp: shutting down")
 
 // ServerConfig duplicates a subset of the config-file shape so this package stays free
 // of an internal/config import. URL selects Streamable HTTP; Command spawns stdio.
@@ -42,6 +45,7 @@ type Manager struct {
 	clients  map[string]*Client
 	configs  map[string]ServerConfig // immutable after Connect; for re-dial
 	statuses []ServerStatus
+	closed   bool
 }
 
 // Connect never fails outright: a server that can't spawn or handshake is recorded with
@@ -55,33 +59,45 @@ func Connect(ctx context.Context, servers map[string]ServerConfig) *Manager {
 	}
 	sort.Strings(names)
 
-	for _, name := range names {
-		sc := servers[name]
-		st := ServerStatus{Name: name, Disabled: sc.Disabled}
-
-		switch {
-		case sc.Disabled:
-			// Recorded but not spawned.
-		case !ValidServerName(name):
-			st.Error = "invalid server name: start with a letter, then use only letters, digits and -"
-			fmt.Fprintf(os.Stderr, "mcp[%s]: %s, skipping\n", name, st.Error)
-		case sc.Command == "" && sc.URL == "":
-			st.Error = "no command or url configured"
-			fmt.Fprintf(os.Stderr, "mcp[%s]: %s, skipping\n", name, st.Error)
-		default:
-			if client, err := dial(ctx, name, sc); err != nil {
-				st.Error = err.Error()
-				fmt.Fprintf(os.Stderr, "mcp[%s]: %v\n", name, err)
-			} else {
-				st.Connected = true
-				st.ToolCount = len(client.Tools())
-				m.clients[name] = client
-				fmt.Fprintf(os.Stderr, "mcp[%s]: connected (%d tools)\n", name, st.ToolCount)
-			}
+	m.statuses = make([]ServerStatus, len(names))
+	clients := make([]*Client, len(names))
+	var wg sync.WaitGroup
+	for i, name := range names {
+		wg.Go(func() { m.statuses[i], clients[i] = connectOne(ctx, name, servers[name]) })
+	}
+	wg.Wait()
+	for i, name := range names {
+		if clients[i] != nil {
+			m.clients[name] = clients[i]
 		}
-		m.statuses = append(m.statuses, st)
 	}
 	return m
+}
+
+func connectOne(ctx context.Context, name string, sc ServerConfig) (ServerStatus, *Client) {
+	st := ServerStatus{Name: name, Disabled: sc.Disabled}
+	switch {
+	case sc.Disabled:
+		// Recorded but not spawned.
+	case !ValidServerName(name):
+		st.Error = "invalid server name: start with a letter, then use only letters, digits and -"
+		fmt.Fprintf(os.Stderr, "mcp[%s]: %s, skipping\n", name, st.Error)
+	case sc.Command == "" && sc.URL == "":
+		st.Error = "no command or url configured"
+		fmt.Fprintf(os.Stderr, "mcp[%s]: %s, skipping\n", name, st.Error)
+	default:
+		client, err := dial(ctx, name, sc)
+		if err != nil {
+			st.Error = err.Error()
+			fmt.Fprintf(os.Stderr, "mcp[%s]: %v\n", name, err)
+			return st, nil
+		}
+		st.Connected = true
+		st.ToolCount = len(client.Tools())
+		fmt.Fprintf(os.Stderr, "mcp[%s]: connected (%d tools)\n", name, st.ToolCount)
+		return st, client
+	}
+	return st, nil
 }
 
 // ValidServerName reports whether name can prefix every tool as "<name>__<tool>": providers must accept it and CategoryOf must split it back out.
@@ -138,8 +154,11 @@ func (m *Manager) Clients() map[string]*Client { return m.clients }
 // interrupted is not retried unless repeating it is harmless: approval covers one run.
 func (m *Manager) Call(ctx context.Context, server, tool string, args map[string]any) (string, error) {
 	m.mu.Lock()
-	client := m.clients[server]
+	client, closed := m.clients[server], m.closed
 	m.mu.Unlock()
+	if closed {
+		return "", errManagerClosed
+	}
 	if client == nil {
 		return "", fmt.Errorf("mcp server %q is not connected", server)
 	}
@@ -160,11 +179,17 @@ func (m *Manager) Call(ctx context.Context, server, tool string, args map[string
 	return fresh.CallTool(ctx, tool, args)
 }
 
-// configs is immutable after Connect; the lock only guards the map swap and a concurrent re-dial.
+// configs is immutable after Connect; the lock guards the map swap against a concurrent re-dial or Close.
 func (m *Manager) redial(ctx context.Context, server string) (*Client, error) {
 	sc, ok := m.configs[server]
 	if !ok {
 		return nil, fmt.Errorf("no configuration for server %q", server)
+	}
+	m.mu.Lock()
+	closed := m.closed
+	m.mu.Unlock()
+	if closed {
+		return nil, errManagerClosed
 	}
 	client, err := dial(ctx, server, sc)
 	if err != nil {
@@ -173,6 +198,10 @@ func (m *Manager) redial(ctx context.Context, server string) (*Client, error) {
 
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if m.closed {
+		client.Close()
+		return nil, errManagerClosed
+	}
 	if existing := m.clients[server]; existing != nil && !existing.Closed() {
 		client.Close() // another caller already recovered this server
 		return existing, nil
@@ -212,11 +241,12 @@ func (m *Manager) Statuses() []ServerStatus {
 	return out
 }
 
-// Close terminates every connected server. Safe to call on a Manager with
-// no servers.
+// Close terminates every connected server, and later calls fail instead of
+// re-dialing. Safe to call on a Manager with no servers.
 func (m *Manager) Close() {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	m.closed = true
 	for _, c := range m.clients {
 		_ = c.Close()
 	}

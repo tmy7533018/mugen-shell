@@ -18,7 +18,7 @@ const protocolVersion = "2025-06-18"
 // A frame with a Method is a request or notification; one without is a response.
 type rpcMessage struct {
 	JSONRPC string          `json:"jsonrpc"`
-	ID      *int64          `json:"id,omitempty"`
+	ID      json.RawMessage `json:"id,omitempty"`
 	Method  string          `json:"method,omitempty"`
 	Params  json.RawMessage `json:"params,omitempty"`
 	Result  json.RawMessage `json:"result,omitempty"`
@@ -33,6 +33,13 @@ type rpcError struct {
 }
 
 func (e *rpcError) Error() string { return fmt.Sprintf("mcp error %d: %s", e.Code, e.Message) }
+
+const jsonrpcMethodNotFound = -32601
+
+// Bounds what a server flooding requests can make this client hold; the overflow goes unanswered.
+const serverRequestBacklog = 16
+
+var errNotSent = errors.New("connection closed before the request was sent")
 
 // ToolDef is one tool advertised by an MCP server via tools/list.
 type ToolDef struct {
@@ -57,22 +64,25 @@ type Client struct {
 	pending map[int64]chan rpcMessage
 	closed  bool
 
+	requests chan rpcMessage
+
 	tools []ToolDef
 }
 
 func newClient(name string, tr transport, trusted bool) *Client {
-	c := &Client{name: name, tr: tr, trusted: trusted, pending: map[int64]chan rpcMessage{}}
+	c := &Client{name: name, tr: tr, trusted: trusted, pending: map[int64]chan rpcMessage{}, requests: make(chan rpcMessage, serverRequestBacklog)}
 	go c.readLoop()
+	go c.answerLoop()
 	return c
 }
 
-// Server-initiated requests are ignored: this client advertises no capabilities.
 func (c *Client) readLoop() {
 	for {
 		data, err := c.tr.recv()
 		if err != nil {
 			c.fail(err)
 			_ = c.tr.close()
+			close(c.requests)
 			return
 		}
 		data = bytes.TrimSpace(data)
@@ -84,17 +94,48 @@ func (c *Client) readLoop() {
 			fmt.Fprintf(os.Stderr, "mcp[%s]: dropping unparseable message: %v\n", c.name, err)
 			continue
 		}
-		if msg.ID == nil || msg.Method != "" {
+		if msg.Method != "" {
+			if len(msg.ID) > 0 && string(msg.ID) != "null" {
+				select {
+				case c.requests <- msg:
+				default:
+				}
+			}
+			continue
+		}
+		id, err := strconv.ParseInt(string(msg.ID), 10, 64)
+		if err != nil {
 			continue
 		}
 		c.mu.Lock()
-		ch := c.pending[*msg.ID]
-		delete(c.pending, *msg.ID)
+		ch := c.pending[id]
+		delete(c.pending, id)
 		c.mu.Unlock()
 		if ch != nil {
 			ch <- msg
 		}
 	}
+}
+
+func (c *Client) answerLoop() {
+	for req := range c.requests {
+		c.answer(req)
+	}
+}
+
+// Ping is the one server request a client advertising no capabilities still has to serve.
+func (c *Client) answer(req rpcMessage) {
+	reply := rpcMessage{JSONRPC: "2.0", ID: req.ID}
+	if req.Method == "ping" {
+		reply.Result = json.RawMessage(`{}`)
+	} else {
+		reply.Error = &rpcError{Code: jsonrpcMethodNotFound, Message: "method not found: " + req.Method}
+	}
+	data, err := json.Marshal(reply)
+	if err != nil {
+		return
+	}
+	_ = c.tr.send(context.Background(), data)
 }
 
 func (c *Client) fail(err error) {
@@ -129,7 +170,7 @@ func (c *Client) call(ctx context.Context, method string, params any) (json.RawM
 	c.mu.Lock()
 	if c.closed {
 		c.mu.Unlock()
-		return nil, fmt.Errorf("mcp %q: connection closed", c.name)
+		return nil, fmt.Errorf("mcp %q: %w", c.name, errNotSent)
 	}
 	c.nextID++
 	id := c.nextID
@@ -137,7 +178,7 @@ func (c *Client) call(ctx context.Context, method string, params any) (json.RawM
 	c.pending[id] = ch
 	c.mu.Unlock()
 
-	data, err := json.Marshal(rpcMessage{JSONRPC: "2.0", ID: &id, Method: method, Params: raw})
+	data, err := json.Marshal(rpcMessage{JSONRPC: "2.0", ID: json.RawMessage(strconv.FormatInt(id, 10)), Method: method, Params: raw})
 	if err != nil {
 		c.clearPending(id)
 		return nil, err
@@ -331,8 +372,11 @@ func (c *Client) CallTool(ctx context.Context, name string, args map[string]any)
 
 func (c *Client) Close() error { return c.tr.close() }
 
-// A retry cannot run a tool twice when the server refused this very call, or when the tool only reads.
+// A retry cannot run a tool twice when this very call never left the client or the server refused it, or when the tool only reads.
 func (c *Client) repeatIsHarmless(tool string, callErr error) bool {
+	if errors.Is(callErr, errNotSent) {
+		return true
+	}
 	var failure *rpcError
 	if errors.As(callErr, &failure) && failure.refused {
 		return true

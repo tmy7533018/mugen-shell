@@ -124,9 +124,15 @@ func (t *httpTransport) post(callCtx context.Context, data []byte) {
 	defer stop()
 
 	var probe struct {
-		ID json.RawMessage `json:"id"`
+		ID     json.RawMessage `json:"id"`
+		Method string          `json:"method"`
 	}
 	_ = json.Unmarshal(data, &probe)
+	// A reply to a server request carries the server's id, which can equal a pending call's.
+	isReply := probe.Method == ""
+	if isReply {
+		probe.ID = nil
+	}
 	hasID := len(probe.ID) > 0 && string(probe.ID) != "null"
 
 	req, err := http.NewRequestWithContext(reqCtx, http.MethodPost, t.url, bytes.NewReader(data))
@@ -177,6 +183,10 @@ func (t *httpTransport) post(callCtx context.Context, data []byte) {
 		return
 	case resp.StatusCode >= 300:
 		t.deliverError(probe.ID, hasID, fmt.Sprintf("http transport: server returned status %d: not following a redirect to another origin", resp.StatusCode))
+		return
+	}
+	// Nothing is owed back for a reply, and reading a stream the server holds open would stall the worker.
+	if isReply {
 		return
 	}
 

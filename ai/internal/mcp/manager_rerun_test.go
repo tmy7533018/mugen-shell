@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
 // flakyToolServer drops the connection on the first tools/call, after the tool may have run.
@@ -143,5 +144,26 @@ func TestARepeatIsNotVouchedForByAServerError(t *testing.T) {
 	}
 	if c.repeatIsHarmless("delete_note", msg.Error) {
 		t.Error("a field in the server's reply marked the call as refused")
+	}
+}
+
+func TestACallRefusedBeforeSendingCountsAsHarmless(t *testing.T) {
+	tr := &failingTransport{sent: make(chan struct{}, 1), err: make(chan error, 1)}
+	c := newClient("notes", tr, false)
+	tr.err <- io.EOF
+	deadline := time.Now().Add(2 * time.Second)
+	for !c.Closed() && time.Now().Before(deadline) {
+		time.Sleep(5 * time.Millisecond)
+	}
+
+	_, err := c.call(context.Background(), "tools/call", nil)
+	if err == nil {
+		t.Fatal("a closed client accepted a call")
+	}
+	if len(tr.sent) != 0 {
+		t.Fatal("the closed client sent the call")
+	}
+	if !c.repeatIsHarmless("delete_note", err) {
+		t.Errorf("a call that never left the client counts as possibly run: %v", err)
 	}
 }
