@@ -11,7 +11,7 @@ QtObject {
     property bool isLoadingState: false
     property bool stateSaveQueued: false
 
-    readonly property string toggleScript: Quickshell.shellDir + "/scripts/idle_inhibitor.sh"
+    readonly property string inhibitorScript: Quickshell.shellDir + "/scripts/idle_inhibitor.sh"
     readonly property string stateFile: Theme.Paths.stateDir + "/idle-inhibitor.json"
 
     function refreshStatus() {
@@ -26,12 +26,11 @@ QtObject {
         }
         pendingRestoreState = null
         isBusy = true
-        toggleProcess.command = ["bash", toggleScript]
+        toggleProcess.command = ["bash", inhibitorScript]
         toggleProcess.running = true
     }
 
     function saveState() {
-        // running = true on an already-running Process is a no-op, so a fast re-toggle would vanish.
         if (saveStateProcess.running) {
             stateSaveQueued = true
             return
@@ -75,8 +74,9 @@ QtObject {
 
             if (pendingRestoreState !== null) {
                 if (pendingRestoreState !== currentInhibited) {
-                    restoreToggleProcess.command = ["bash", toggleScript]
-                    restoreToggleProcess.running = true
+                    restoreProcess.command = ["bash", idleInhibitorManager.inhibitorScript,
+                                              idleInhibitorManager.pendingRestoreState ? "on" : "off"]
+                    restoreProcess.running = true
                 }
                 pendingRestoreState = null
             }
@@ -99,7 +99,7 @@ QtObject {
         }
     }
 
-    property Process restoreToggleProcess: Process {
+    property Process restoreProcess: Process {
         command: []
         running: false
 
