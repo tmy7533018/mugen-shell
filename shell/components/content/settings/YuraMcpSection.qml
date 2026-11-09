@@ -37,7 +37,7 @@ Rectangle {
     property string formEnv: ""
 
     property var discoverCandidates: []
-    readonly property var unaddedCandidates: discoverCandidates.filter(c => !servers.some(s => s.name.toLowerCase() === c.name.toLowerCase()))
+    readonly property var unaddedCandidates: discoverCandidates.filter(c => !servers.some(s => [c.name.toLowerCase(), suggestedName(c.name)].includes(s.name.toLowerCase())))
 
     readonly property int expandedHeight: 64 + contentColumn.implicitHeight + 16
 
@@ -94,10 +94,11 @@ Rectangle {
         let lines = text.split("\n")
         for (let i = 0; i < lines.length; i++) {
             let ln = lines[i].trim()
+            if (ln.length === 0) continue
             let eq = ln.indexOf("=")
-            if (eq <= 0) continue
-            let k = ln.substring(0, eq).trim()
-            if (k.length > 0) env[k] = ln.substring(eq + 1).trim()
+            let k = eq > 0 ? ln.substring(0, eq).trim() : ""
+            if (k.length === 0) return null
+            env[k] = ln.substring(eq + 1).trim()
         }
         return env
     }
@@ -133,8 +134,13 @@ Rectangle {
             : "'" + w.replace(/'/g, "'\"'\"'") + "'").join(" ")
     }
 
+    function suggestedName(raw) {
+        let n = String(raw).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")
+        return /^[a-z]/.test(n) ? n : "mcp-" + n
+    }
+
     function prefillCandidate(candidate) {
-        section.formName = candidate.name
+        section.formName = suggestedName(candidate.name)
         section.formCommand = joinCommand([candidate.command].concat(candidate.args || []))
         section.formUrl = ""
         section.addingServer = true
@@ -156,13 +162,15 @@ Rectangle {
         let url = formUrl.trim()
         if (command.length === 0 && url.length === 0) { section.statusText = "command or URL is required"; return }
         if (url.length > 0 && !/^https?:\/\//.test(url)) { section.statusText = "URL must start with http:// or https://"; return }
+        let env = parseEnv(formEnv)
+        if (env === null) { section.statusText = "env: KEY=value per line"; return }
 
         let next = servers.slice()
         next.push({
             name: name,
             command: command,
             args: toks.slice(1),
-            env: parseEnv(formEnv),
+            env: env,
             url: url,
             disabled: false,
             trusted: false
