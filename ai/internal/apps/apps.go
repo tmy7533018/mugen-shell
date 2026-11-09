@@ -28,9 +28,16 @@ type Resolver struct {
 // call it again to pick up newly installed apps.
 func Load() *Resolver {
 	r := &Resolver{byBin: map[string]string{}}
+	seenIDs := map[string]bool{}
 	for _, dir := range desktopDirs() {
 		files, _ := filepath.Glob(filepath.Join(dir, "*.desktop"))
 		for _, f := range files {
+			// Per the desktop entry spec the first file with an ID decides, so a hidden user copy shadows the system one.
+			id := filepath.Base(f)
+			if seenIDs[id] {
+				continue
+			}
+			seenIDs[id] = true
 			app, ok := parseDesktop(f)
 			if !ok {
 				continue
