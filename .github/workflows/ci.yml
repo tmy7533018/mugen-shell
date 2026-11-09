@@ -62,11 +62,15 @@ jobs:
           # Upgrading archlinux-keyring runs a hook that fails on the image's uninitialised keyring.
           pacman-key --init
           pacman-key --populate archlinux
-          pacman -Syu --noconfirm --needed git sudo
+          pacman -Syu --noconfirm --needed git sudo lua
           useradd -m builder
           echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
 
       - uses: actions/checkout@v7
+
+      # Ahead of the planted file below, which configs/*.lua would pick up and which is not Lua.
+      - name: Lua syntax
+        run: luac -p system/hypr/hyprland.lua system/hypr/configs/*.lua nixos/assets/vm-user-overrides.lua
 
       - name: Hand the checkout to the build user
         run: chown -R builder "$GITHUB_WORKSPACE"
@@ -127,11 +131,11 @@ jobs:
           absent 'mugen-shell-*.pkg.tar.zst' 'user-overrides.lua'
           absent 'mugen-shell-*.pkg.tar.zst' 'test-shell.qml'
           executable() {
-            bsdtar tvf $1 | awk -v pkg="$1" -v re="$2" '/^-/ && $NF ~ re && substr($1, 4, 1) != "x" { print "not executable in " pkg ": " $NF; bad = 1 } END { exit bad }' >&2 || exit 1
+            bsdtar tvf $1 | awk -v pkg="$1" -v re="$2" '/^-/ && $NF ~ re { seen = 1; if (substr($1, 4, 1) != "x") { print "not executable in " pkg ": " $NF; bad = 1 } } END { if (!seen) print "nothing in " pkg " matches " re; exit !seen || bad }' >&2 || exit 1
           }
           executable 'mugen-shell-*.pkg.tar.zst' '^usr/share/mugen-shell/(qml|hypr)/scripts/'
 
-      # makepkg -s resolves only global depends, so a split package's misspelt or dropped name only fails at pacman -U.
+      # makepkg -s resolves only global depends, so a split package's misspelt or dropped name only fails at pacman -U; a misspelt optdepend never fails.
       - name: Resolve runtime depends
         shell: bash
         run: |
@@ -142,10 +146,11 @@ jobs:
           missing=0
           for p in *.pkg.tar.zst; do
             while read -r d; do
+              d=${d%%: *}
               name=${d%%[<>=]*}
               [[ " ${built[*]} ${aur[*]} " == *" $name "* ]] && continue
               pacman -Sp --print-format %n "$d" > /dev/null 2>&1 || { echo "$p: $d is in no repo and not in install.sh's aur_deps" >&2; missing=1; }
-            done < <(bsdtar -xOf "$p" .PKGINFO | sed -n 's/^depend = //p')
+            done < <(bsdtar -xOf "$p" .PKGINFO | sed -n 's/^\(opt\)\{0,1\}depend = //p')
           done
           exit $missing
 
