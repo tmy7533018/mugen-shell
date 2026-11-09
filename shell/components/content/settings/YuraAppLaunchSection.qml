@@ -35,6 +35,7 @@ Rectangle {
     property bool appListFailed: false
     property var customBinaries: []
     property string filterText: ""
+    readonly property bool filterActive: filterText.trim() !== ""
 
     readonly property var allRows: {
         let known = {}
@@ -104,7 +105,7 @@ Rectangle {
 
     // Scoped to the filtered rows so "All on" can't silently allow every installed app.
     function bulkAllow(on) {
-        if (section.saving) return
+        if (section.saving || (on && !section.filterActive)) return
         let next = Object.assign({}, section.allowedSet)
         let rows = section.filteredRows
         for (let i = 0; i < rows.length; i++) {
@@ -291,6 +292,8 @@ Rectangle {
                 buttonHeight: 24
                 fontSize: 10
                 Layout.alignment: Qt.AlignTop
+                enabled: section.filterActive
+                opacity: enabled ? 1.0 : 0.5
                 onClicked: section.bulkAllow(true)
             }
 
