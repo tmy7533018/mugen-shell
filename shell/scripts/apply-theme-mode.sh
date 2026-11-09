@@ -52,9 +52,18 @@ apply_setting() {
   fi
 }
 
+gtk_theme_is_adwaita() {
+  case "$(setting_read gtk-theme || true)" in
+    "" | "''" | "'Adwaita'" | "'Adwaita-dark'") return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
 apply_setting color-scheme "prefer-$MODE"
 # Neither GTK3 nor plain GTK4 reads color-scheme; both need the dark stylesheet named, via gnome-themes-extra.
-if [[ "$MODE" == "dark" ]]; then apply_setting gtk-theme Adwaita-dark; else apply_setting gtk-theme Adwaita; fi
+if gtk_theme_is_adwaita; then
+  if [[ "$MODE" == "dark" ]]; then apply_setting gtk-theme Adwaita-dark; else apply_setting gtk-theme Adwaita; fi
+fi
 
 if [[ "$settings_stuck" == "0" ]]; then
   notify_failure "Apps outside the shell could not be told about $MODE mode"
@@ -102,4 +111,7 @@ flock -w 5 9 || exit 0
 SRC="$(matugen_source)"
 [[ -n "$SRC" ]] || exit 0
 
-run_matugen "$SRC" >/dev/null
+run_matugen "$SRC" >/dev/null || {
+  notify_failure "matugen failed, so app colours did not follow $MODE mode"
+  exit 1
+}
