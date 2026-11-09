@@ -251,8 +251,6 @@ PanelWindow {
 
     Theme.AiBackend { id: aiBackend }
 
-    readonly property string soundsDir: Theme.Paths.soundsDir
-
     Theme.TimerManager { id: timerManager }
 
     BarComponents.TimerAlertSound {

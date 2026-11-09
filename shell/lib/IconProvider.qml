@@ -32,9 +32,6 @@ QtObject {
     readonly property string trackPreviousSvg: basePath + "/track-previous.svg"
     readonly property string trackNextSvg: basePath + "/track-next.svg"
 
-    readonly property string bellPng: basePath + "/bell.png"
-    readonly property string bellOffPng: basePath + "/bell-off.png"
-    readonly property string bellActivePng: basePath + "/bell-active.png"
     readonly property string notificationSvg: basePath + "/notification.svg"
     readonly property string notificationOffSvg: basePath + "/notification-off.svg"
 
@@ -54,14 +51,11 @@ QtObject {
     readonly property string copySvg: basePath + "/copy.svg"
     readonly property string refreshSvg: basePath + "/refresh-outline.svg"
 
-    readonly property string aiSvg: basePath + "/ai.svg"
-    readonly property string micSvg: basePath + "/mic.svg"
     readonly property string trashSvg: basePath + "/trash.svg"
     readonly property string plusSvg: basePath + "/plus.svg"
     readonly property string sidebarSvg: basePath + "/sidebar.svg"
 
     readonly property string appLauncherSvg: basePath + "/app-launcher.svg"
-    readonly property string clockSvg: basePath + "/clock.svg"
     readonly property string searchSvg: basePath + "/search.svg"
     readonly property string settingsSvg: basePath + "/settings.svg"
     readonly property string wrenchSvg: basePath + "/wrench.svg"
@@ -78,13 +72,10 @@ QtObject {
         property var shutdown: ({ type: usePowerIcons ? "svg" : "text", value: usePowerIcons ? shutdownSvg : "⭕" })
 
         property var launcher: ({ type: "svg", value: appLauncherSvg })
-        property var calendar: ({ type: "text", value: "📅" })
         property var music: ({ type: useMusicIcons ? "svg" : "text", value: useMusicIcons ? musicSvg : "🎵" })
         property var search: ({ type: "svg", value: searchSvg })
-        property var notification: ({ type: "svg", value: notificationSvg })
         property var wallpaper: ({ type: "svg", value: wallpaperSvg })
         property var clipboard: ({ type: "svg", value: clipboardSvg })
-        property var ai: ({ type: "svg", value: aiSvg })
         property var eyeOpen: ({ type: "svg", value: basePath + "/eye-open.svg" })
         property var eyeClosed: ({ type: "svg", value: basePath + "/eye-closed.svg" })
         property var screenshot: ({ type: "svg", value: basePath + "/screenshot.svg" })
@@ -149,10 +140,6 @@ QtObject {
         }
     }
 
-    function getCustomIcon(iconName) {
-        return basePath + "/" + iconName + ".svg"
-    }
-
     function weatherType(code, isDay) {
         switch (true) {
         case code === 0:
@@ -202,8 +189,5 @@ QtObject {
         case code >= 95:                return "Thunderstorm"
         default:                        return "—"
         }
-    }
-
-    Component.onCompleted: {
     }
 }
