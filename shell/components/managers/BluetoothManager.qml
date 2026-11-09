@@ -96,10 +96,11 @@ QtObject {
         devicePairProcess.deviceAddress = deviceAddress
         devicePairProcess.deviceName = deviceName
         // A device wanting passkey confirmation leaves bluetoothctl on stdin, and nothing else clears isPairing.
+        // Quickshell kills this bash on teardown, so the restore lives in a subshell that outlives it.
         devicePairProcess.command = ["bash", "-c",
             "pairableBefore=off; bluetoothctl show | grep -q 'Pairable: yes' && pairableBefore=on; "
-            + "bluetoothctl pairable on > /dev/null && timeout 60 bluetoothctl pair \"$1\"; result=$?; "
-            + "bluetoothctl pairable \"$pairableBefore\" > /dev/null; exit $result",
+            + "( trap 'bluetoothctl pairable \"$pairableBefore\" > /dev/null 2>&1' EXIT; "
+            + "bluetoothctl pairable on > /dev/null && timeout 60 bluetoothctl pair \"$1\" ) & wait $!",
             "bash", deviceAddress]
         devicePairProcess.running = true
     }
@@ -354,13 +355,10 @@ QtObject {
             let match = trimmed.match(/\[(NEW|CHG)\]\s+Device\s+([0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){5})(?:\s+(.+))?/i)
             if (match && match.length >= 3) {
                 let address = match[2]
-                let name = match[3] ? match[3].trim() : ""
-
-                name = name.replace(/\[bluetoothctl\]>\s*$/, "").trim()
-
-                if (name.includes("RSSI:")) {
-                    name = name.split("RSSI:")[0].trim()
-                }
+                let rest = match[3] ? match[3].replace(/\[bluetoothctl\]>\s*$/, "").trim() : ""
+                // bluetoothctl prints a [NEW] device with its name and a [CHG] one as "<Property>: <value>".
+                let nameProperty = rest.match(/^(?:Name|Alias):\s*(.+)$/)
+                let name = match[1].toUpperCase() === "NEW" ? rest : nameProperty ? nameProperty[1] : ""
 
                 if (!bluetoothScanProcess.deviceMap[address]) {
                     let isPaired = bluetoothManager.pairedDevices.some(dev => dev.address === address)
