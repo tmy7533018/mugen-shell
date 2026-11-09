@@ -40,6 +40,8 @@ FocusScope {
     // "provider_unavailable" (a model is set but its backend did not answer).
     property string healthStatus: ""
     property int currentConvId: 0
+    property bool sentToNewConv: false
+    property bool replyStarted: false
 
     // A finished reply parks read-only so arrow keys scroll it; a printable key resumes typing.
     property string responseDisplay: ""
@@ -72,6 +74,8 @@ FocusScope {
         responseDisplay = ""
         displayingResponse = false
         stopRequested = false
+        sentToNewConv = currentConvId === 0
+        replyStarted = false
         streaming = true
         // Empty string falls back to the backend's registry default.
         let modelChoice = (settingsManager && settingsManager.barAiModel) ? settingsManager.barAiModel : ""
@@ -93,6 +97,8 @@ FocusScope {
         streaming = false
         // The backend reads the disconnect as a denial, so the strip goes too.
         pendingConfirm = null
+        // The backend drops the conversation an unanswered first turn opened, and a stopped stream never hears so.
+        if (sentToNewConv && !replyStarted) currentConvId = 0
     }
 
     function finishStream(exitCode) {
@@ -515,11 +521,13 @@ FocusScope {
                         root.pendingConfirm = obj.tool_confirm
                         return
                     }
+                    if (obj.tool_calls) root.replyStarted = true
                     // Dropped on purpose: this bar is one line and the reply already narrates the action.
                     if (obj.tool_calls || obj.tool_result) {
                         return
                     }
                     if (obj.content) {
+                        root.replyStarted = true
                         root.responseDisplay += obj.content
                     }
                 } catch (e) {}

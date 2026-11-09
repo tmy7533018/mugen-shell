@@ -212,12 +212,12 @@ func (h *History) Switch(id int64) error {
 	return h.store.SetCurrentConversationID(id)
 }
 
-func (h *History) Add(role, content, model string, thinking bool) error {
+func (h *History) Add(role, content, model string, thinking bool) (int64, error) {
 	return h.AddWithAttachments(role, content, model, thinking, nil, attach.Attachments{})
 }
 
-// AddWithAttachments takes what the caller already decoded from the paths.
-func (h *History) AddWithAttachments(role, content, model string, thinking bool, paths []string, att attach.Attachments) error {
+// AddWithAttachments takes what the caller already decoded from the paths, and returns the new row's id.
+func (h *History) AddWithAttachments(role, content, model string, thinking bool, paths []string, att attach.Attachments) (int64, error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.convID == 0 {
@@ -227,10 +227,10 @@ func (h *History) AddWithAttachments(role, content, model string, thinking bool,
 		}
 		id, err := h.store.CreateConversation(title, model, thinking)
 		if err != nil {
-			return err
+			return 0, err
 		}
 		if err := h.store.SetCurrentConversationID(id); err != nil {
-			return err
+			return 0, err
 		}
 		h.convID = id
 		h.convModel = model
@@ -243,7 +243,7 @@ func (h *History) AddWithAttachments(role, content, model string, thinking bool,
 	}
 	msgID, err := h.store.AppendMessage(h.convID, role, content, paths, "")
 	if err != nil {
-		return err
+		return 0, err
 	}
 	h.lastMsgID = msgID
 	h.msgCount++
@@ -253,21 +253,7 @@ func (h *History) AddWithAttachments(role, content, model string, thinking bool,
 		Images:  att.Images,
 	})
 	h.truncateLocked()
-	return nil
-}
-
-// RemoveLast drops the most recent message (called when a chat fails post-Add).
-func (h *History) RemoveLast() {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	if len(h.messages) == 0 || h.convID == 0 {
-		return
-	}
-	h.messages = h.messages[:len(h.messages)-1]
-	if h.store.RemoveLastMessage(h.convID) == nil {
-		h.lastMsgID, _ = h.store.LastMessageID(h.convID)
-		h.msgCount--
-	}
+	return msgID, nil
 }
 
 // AddAssistantTo targets a conversation explicitly so a long streaming turn lands where it started.
@@ -290,21 +276,18 @@ func (h *History) AddAssistantTo(convID int64, content, toolCalls string) error 
 	return nil
 }
 
-// RemoveLastFrom drops the most recent message of a specific conversation,
-// used to roll back a user message when the turn fails before any side effect.
-func (h *History) RemoveLastFrom(convID int64) {
-	if convID == 0 {
+// RemoveMessage rolls back the user message of a turn that failed before any side effect.
+func (h *History) RemoveMessage(convID, msgID int64) {
+	if convID == 0 || msgID == 0 {
 		return
 	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	if err := h.store.RemoveLastMessage(convID); err != nil {
+	if err := h.store.RemoveMessage(convID, msgID); err != nil {
 		return
 	}
-	if convID == h.convID && len(h.messages) > 0 {
-		h.messages = h.messages[:len(h.messages)-1]
-		h.lastMsgID, _ = h.store.LastMessageID(convID)
-		h.msgCount--
+	if convID == h.convID {
+		_ = h.switchLocked(convID)
 	}
 }
 
@@ -391,6 +374,39 @@ func (h *History) DeleteConversation(id int64) (bool, error) {
 		return deleted, h.store.ClearCurrentConversationID()
 	}
 	return deleted, h.store.SetCurrentConversationID(newID)
+}
+
+// RestartIfGone starts a new conversation when another process deleted the current one, and reports whether it did.
+func (h *History) RestartIfGone(model string, thinking bool) (bool, error) {
+	h.mu.Lock()
+	id := h.convID
+	h.mu.Unlock()
+	if id == 0 {
+		return false, nil
+	}
+	conv, err := h.store.GetConversation(id)
+	if err != nil || conv != nil {
+		return false, err
+	}
+	_, err = h.NewConversation(model, thinking)
+	return err == nil, err
+}
+
+// DeleteConversationIfEmpty drops a conversation with no messages; unlike DeleteConversation, deleting the current one leaves none current.
+func (h *History) DeleteConversationIfEmpty(id int64) (bool, error) {
+	if id == 0 {
+		return false, nil
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	deleted, err := h.store.DeleteConversationIfEmpty(id)
+	if err != nil || !deleted || h.convID != id {
+		return deleted, err
+	}
+	if err := h.switchLocked(0); err != nil {
+		return true, err
+	}
+	return true, h.store.ClearCurrentConversationID()
 }
 
 // DeleteAll removes every conversation and resets the current pointer, so the

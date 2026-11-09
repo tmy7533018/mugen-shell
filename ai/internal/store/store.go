@@ -296,6 +296,19 @@ func (s *Store) DeleteConversation(id int64) (bool, error) {
 	return n > 0, err
 }
 
+// DeleteConversationIfEmpty deletes only while no message references it, and reports whether it did.
+func (s *Store) DeleteConversationIfEmpty(id int64) (bool, error) {
+	res, err := s.db.Exec(
+		`DELETE FROM conversations WHERE id = ? AND NOT EXISTS (SELECT 1 FROM messages WHERE conversation_id = ?)`,
+		id, id,
+	)
+	if err != nil {
+		return false, err
+	}
+	n, err := res.RowsAffected()
+	return n > 0, err
+}
+
 // ConversationCount returns how many conversations are stored.
 func (s *Store) ConversationCount() (int, error) {
 	var n int
@@ -381,13 +394,6 @@ func (s *Store) AppendMessage(convID int64, role, content string, attachments []
 	return id, tx.Commit()
 }
 
-// LastMessageID is 0 for a conversation with no messages.
-func (s *Store) LastMessageID(convID int64) (int64, error) {
-	var id int64
-	err := s.db.QueryRow(`SELECT COALESCE(MAX(id), 0) FROM messages WHERE conversation_id = ?`, convID).Scan(&id)
-	return id, err
-}
-
 func (s *Store) MessageStamp(convID int64) (count, last int64, err error) {
 	err = s.db.QueryRow(`SELECT COUNT(*), COALESCE(MAX(id), 0) FROM messages WHERE conversation_id = ?`, convID).Scan(&count, &last)
 	return
@@ -440,12 +446,10 @@ func decodeAttachments(encoded string) []string {
 	return paths
 }
 
-// RemoveLastMessage drops the most recent message, for when a chat fails after
+// RemoveMessage drops one message of a conversation, for when a chat fails after
 // the user message was already persisted.
-func (s *Store) RemoveLastMessage(convID int64) error {
-	_, err := s.db.Exec(`DELETE FROM messages WHERE id = (
-		SELECT id FROM messages WHERE conversation_id = ? ORDER BY created_at DESC, id DESC LIMIT 1
-	)`, convID)
+func (s *Store) RemoveMessage(convID, msgID int64) error {
+	_, err := s.db.Exec(`DELETE FROM messages WHERE id = ? AND conversation_id = ?`, msgID, convID)
 	return err
 }
 

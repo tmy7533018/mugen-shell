@@ -27,48 +27,66 @@ type chatRequest struct {
 	Thinking *bool `json:"thinking,omitempty"`
 }
 
+type chatTurn struct {
+	convID      int64
+	createdConv bool
+	userMsgID   int64
+	model       string
+	thinking    bool
+	msgs        []provider.Message
+}
+
 // Returns request-local copies so a concurrent conversation switch can't retarget this turn.
-func (s *Server) beginChatTurn(req chatRequest) (convID int64, model string, thinking bool, msgs []provider.Message, status int, err error) {
+func (s *Server) beginChatTurn(req chatRequest) (chatTurn, int, error) {
 	s.chatSetupMu.Lock()
 	defer s.chatSetupMu.Unlock()
 
-	if err = s.history.Switch(req.ConversationID); err != nil {
-		return 0, "", false, nil, http.StatusBadRequest, err
+	if err := s.history.Switch(req.ConversationID); err != nil {
+		return chatTurn{}, http.StatusBadRequest, err
 	}
 
 	att, err := attach.Load(req.Attachments)
 	if err != nil {
-		return 0, "", false, nil, http.StatusBadRequest, err
+		return chatTurn{}, http.StatusBadRequest, err
 	}
 
-	model = s.history.ConvModel()
+	model := s.history.ConvModel()
 	if req.Model != "" && req.Model != model {
 		model = req.Model
-		if err = s.history.SetConvModel(model); err != nil {
-			return 0, "", false, nil, http.StatusInternalServerError, err
+		if err := s.history.SetConvModel(model); err != nil {
+			return chatTurn{}, http.StatusInternalServerError, err
 		}
 	}
 	if model == "" {
 		model = s.registry.Model()
 	}
 	if model == "" {
-		return 0, "", false, nil, http.StatusServiceUnavailable, fmt.Errorf("no model configured")
+		return chatTurn{}, http.StatusServiceUnavailable, fmt.Errorf("no model configured")
 	}
 
-	thinking = s.history.ConvThinking()
+	thinking := s.history.ConvThinking()
 	if req.Thinking != nil {
 		thinking = *req.Thinking
 		if s.history.ConvID() != 0 {
-			if err = s.history.SetConvThinking(thinking); err != nil {
-				return 0, "", false, nil, http.StatusInternalServerError, err
+			if err := s.history.SetConvThinking(thinking); err != nil {
+				return chatTurn{}, http.StatusInternalServerError, err
 			}
 		}
 	}
-	if err = s.history.AddWithAttachments("user", req.Message, model, thinking, req.Attachments, att); err != nil {
-		return 0, "", false, nil, http.StatusInternalServerError, err
+	createdConv := s.history.ConvID() == 0
+	userMsgID, err := s.history.AddWithAttachments("user", req.Message, model, thinking, req.Attachments, att)
+	if err != nil {
+		return chatTurn{}, http.StatusInternalServerError, err
 	}
 
-	return s.history.ConvID(), model, thinking, s.history.Messages(), 0, nil
+	return chatTurn{
+		convID:      s.history.ConvID(),
+		createdConv: createdConv,
+		userMsgID:   userMsgID,
+		model:       model,
+		thinking:    thinking,
+		msgs:        s.history.Messages(),
+	}, 0, nil
 }
 
 func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
@@ -89,11 +107,12 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 
 	s.registry.EnsureModel(r.Context())
 
-	convID, model, thinking, msgs, status, err := s.beginChatTurn(req)
+	turn, status, err := s.beginChatTurn(req)
 	if err != nil {
 		http.Error(w, err.Error(), status)
 		return
 	}
+	convID, model, thinking, msgs := turn.convID, turn.model, turn.thinking, turn.msgs
 	// [system, user] and nothing else means this turn opened the conversation.
 	isFirstExchange := len(msgs) == 2
 
@@ -183,9 +202,21 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 			s.events.broadcast("conversations", nil)
 			s.events.broadcast("messages", map[string]any{"conversation_id": convID})
 		} else {
-			s.history.RemoveLastFrom(convID)
+			s.history.RemoveMessage(convID, turn.userMsgID)
+			abandoned := false
+			if turn.createdConv {
+				// Under chatSetupMu, a turn resolving this conversation either lands its row first or finds it gone.
+				s.chatSetupMu.Lock()
+				abandoned, _ = s.history.DeleteConversationIfEmpty(convID)
+				s.chatSetupMu.Unlock()
+			}
 			// A client that read the conversation back before the rollback still shows the message.
 			s.events.broadcast("messages", map[string]any{"conversation_id": convID})
+			if abandoned {
+				s.events.broadcast("conversations", nil)
+				// Its own event, ahead of the error: both shells stop reading an event at conversation_id.
+				sendEvent(map[string]any{"conversation_id": 0})
+			}
 		}
 		sendEvent(map[string]any{"error": errMsg, "done": true})
 	}

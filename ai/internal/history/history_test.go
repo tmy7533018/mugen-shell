@@ -77,10 +77,10 @@ func seedExchange(t *testing.T, h *History, turns int) int64 {
 		t.Fatalf("new conversation: %v", err)
 	}
 	for i := 0; i < turns; i++ {
-		if err := h.Add("user", fmt.Sprintf("q%d", i), "m", false); err != nil {
+		if _, err := h.Add("user", fmt.Sprintf("q%d", i), "m", false); err != nil {
 			t.Fatalf("add user: %v", err)
 		}
-		if err := h.Add("assistant", fmt.Sprintf("a%d", i), "m", false); err != nil {
+		if _, err := h.Add("assistant", fmt.Sprintf("a%d", i), "m", false); err != nil {
 			t.Fatalf("add assistant: %v", err)
 		}
 	}
@@ -106,7 +106,7 @@ func TestAttachmentsSurviveReload(t *testing.T) {
 	if err != nil {
 		t.Fatalf("load attachment: %v", err)
 	}
-	if err := h.AddWithAttachments("user", "what is this", "m", false, []string{path}, att); err != nil {
+	if _, err := h.AddWithAttachments("user", "what is this", "m", false, []string{path}, att); err != nil {
 		t.Fatalf("add: %v", err)
 	}
 
@@ -305,7 +305,7 @@ func TestSwitchToTheCurrentConversationPicksUpAnotherWritersRows(t *testing.T) {
 		t.Fatal(err)
 	}
 	convID, _ := daemon.NewConversation("m", false)
-	_ = daemon.Add("user", "gui-q", "m", false)
+	_, _ = daemon.Add("user", "gui-q", "m", false)
 	_ = daemon.AddAssistantTo(convID, "gui-a", "")
 
 	cliStore, err := store.Open(path)
@@ -316,8 +316,8 @@ func TestSwitchToTheCurrentConversationPicksUpAnotherWritersRows(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_ = cli.Add("user", "cli-q", "m", false)
-	_ = cli.Add("assistant", "cli-a", "m", false)
+	_, _ = cli.Add("user", "cli-q", "m", false)
+	_, _ = cli.Add("assistant", "cli-a", "m", false)
 	cliStore.Close()
 
 	if err := daemon.Switch(convID); err != nil {
@@ -344,9 +344,9 @@ func TestSwitchPicksUpRowsWrittenDuringATurn(t *testing.T) {
 		t.Fatal(err)
 	}
 	convID, _ := daemon.NewConversation("m", false)
-	_ = daemon.Add("user", "gui-q1", "m", false)
+	_, _ = daemon.Add("user", "gui-q1", "m", false)
 	_ = daemon.AddAssistantTo(convID, "gui-a1", "")
-	_ = daemon.Add("user", "gui-q2", "m", false)
+	_, _ = daemon.Add("user", "gui-q2", "m", false)
 
 	cliStore, err := store.Open(path)
 	if err != nil {
@@ -356,8 +356,8 @@ func TestSwitchPicksUpRowsWrittenDuringATurn(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_ = cli.Add("user", "cli-q", "m", false)
-	_ = cli.Add("assistant", "cli-a", "m", false)
+	_, _ = cli.Add("user", "cli-q", "m", false)
+	_, _ = cli.Add("assistant", "cli-a", "m", false)
 	cliStore.Close()
 
 	_ = daemon.AddAssistantTo(convID, "gui-a2", "")
@@ -386,7 +386,7 @@ func toolRecords(results ...string) []ToolRecord {
 
 func addToolTurn(t *testing.T, h *History, user, reply string, recs []ToolRecord) {
 	t.Helper()
-	if err := h.Add("user", user, "m", false); err != nil {
+	if _, err := h.Add("user", user, "m", false); err != nil {
 		t.Fatalf("add user: %v", err)
 	}
 	if err := h.AddAssistantTo(h.ConvID(), reply, EncodeToolRecords(recs)); err != nil {

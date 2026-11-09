@@ -67,7 +67,15 @@ func runChat(_ *cobra.Command, _ []string) error {
 			continue
 		}
 
-		if err := rt.History.Add("user", input, rt.Registry.Model(), false); err != nil {
+		if restarted, err := rt.History.RestartIfGone(rt.Registry.Model(), false); err != nil {
+			fmt.Fprintf(os.Stderr, "error: %v\n", err)
+			continue
+		} else if restarted {
+			fmt.Println("That conversation was deleted elsewhere, so this starts a new one.")
+		}
+
+		userMsgID, err := rt.History.Add("user", input, rt.Registry.Model(), false)
+		if err != nil {
 			fmt.Fprintf(os.Stderr, "error: %v\n", err)
 			continue
 		}
@@ -96,7 +104,7 @@ func runChat(_ *cobra.Command, _ []string) error {
 			fmt.Fprintf(os.Stderr, "error: %v\n", err)
 			// Dropping only the user message would leave two consecutive user turns.
 			if fullResponse == "" && len(recs) == 0 {
-				rt.History.RemoveLast()
+				rt.History.RemoveMessage(rt.History.ConvID(), userMsgID)
 			} else {
 				_ = rt.History.AddAssistantTo(rt.History.ConvID(), history.MarkInterrupted(fullResponse), history.EncodeToolRecords(recs))
 			}

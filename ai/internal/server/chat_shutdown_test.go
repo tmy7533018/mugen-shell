@@ -65,11 +65,8 @@ func TestShutdownEndsATurnInsteadOfWaitingOutTheDeadline(t *testing.T) {
 		t.Errorf("the client was not told the turn ended: %q", rest)
 	}
 	convs, err := st.ListConversations()
-	if err != nil || len(convs) != 1 {
-		t.Fatalf("conversations = %d (%v), want 1", len(convs), err)
-	}
-	if msgs, err := st.ListMessages(convs[0].ID); err != nil || len(msgs) != 0 {
-		t.Errorf("messages = %d (%v), want the unanswered message rolled back", len(msgs), err)
+	if err != nil || len(convs) != 0 {
+		t.Fatalf("conversations = %d (%v), want the unanswered message rolled back and its new conversation with it", len(convs), err)
 	}
 }
 
