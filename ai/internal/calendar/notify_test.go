@@ -1,6 +1,7 @@
 package calendar
 
 import (
+	"database/sql"
 	"os"
 	"path/filepath"
 	"strings"
@@ -244,5 +245,43 @@ func TestNotifyStaysQuietForAnEventWrittenAfterItsTime(t *testing.T) {
 				t.Errorf("fired %d times, want %d", got, tc.want)
 			}
 		})
+	}
+}
+
+// The timer only reports what Notify returns, so a calendar it cannot read has to fail the run.
+func TestNotifyReportsACalendarItCannotOpen(t *testing.T) {
+	data := t.TempDir()
+	t.Setenv("XDG_DATA_HOME", data)
+	t.Setenv("XDG_STATE_HOME", t.TempDir())
+	fakeNotifySend(t)
+	if err := os.MkdirAll(filepath.Join(data, "mugen-shell", "calendar.db"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := Notify(time.Now()); err == nil {
+		t.Fatal("Notify returned nil with calendar.db unreadable")
+	}
+}
+
+func TestNotifyReportsACalendarItCannotList(t *testing.T) {
+	data := t.TempDir()
+	t.Setenv("XDG_DATA_HOME", data)
+	t.Setenv("XDG_STATE_HOME", t.TempDir())
+	fakeNotifySend(t)
+	path := filepath.Join(data, "mugen-shell", "calendar.db")
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	db, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec("CREATE TABLE events (id TEXT PRIMARY KEY, date TEXT NOT NULL, time TEXT NOT NULL DEFAULT '', title TEXT NOT NULL, remote_id TEXT, modified_at INTEGER)"); err != nil {
+		t.Fatal(err)
+	}
+	db.Close()
+
+	if err := Notify(time.Now()); err == nil {
+		t.Fatal("Notify returned nil with the due-event query failing")
 	}
 }

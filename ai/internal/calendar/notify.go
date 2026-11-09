@@ -49,13 +49,13 @@ func Notify(now time.Time) error {
 
 	store, err := Open("")
 	if err != nil {
-		return nil
+		return fmt.Errorf("open calendar: %w", err)
 	}
 	defer store.Close()
 
 	events, err := store.notifyCandidates(now.Add(-missedEventGrace), now)
 	if err != nil {
-		return nil
+		return fmt.Errorf("list due events: %w", err)
 	}
 
 	var added []string
