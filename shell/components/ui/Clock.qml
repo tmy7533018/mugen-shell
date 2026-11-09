@@ -59,12 +59,17 @@ Text {
         yScale: clockText.minuteScaleFactor
     }
     
+    function msToNextSecond() {
+        return 1000 - Date.now() % 1000;
+    }
+
     Timer {
         id: tick
-        interval: 1000
+        interval: clockText.msToNextSecond()
         repeat: true
         running: clockText.visible && parent.visible
         onTriggered: {
+            tick.interval = clockText.msToNextSecond();
             const now = new Date();
             clockText.timeString = Theme.Format.clockTime(now, clockText.use24Hour, showSeconds);
             const ss = now.getSeconds().toString().padStart(2, "0");
