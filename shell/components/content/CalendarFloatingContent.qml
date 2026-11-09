@@ -145,6 +145,7 @@ Item {
         property int targetYear: 0
         property int targetDay: 0
         property real shiftDir: 0
+        property bool targetPending: false
 
         ParallelAnimation {
             NumberAnimation { target: root; property: "gridOpacity"; to: 0.0; duration: Theme.Motion.micro; easing.type: Easing.OutCubic }
@@ -152,10 +153,7 @@ Item {
         }
         ScriptAction {
             script: {
-                if (monthFlip.targetDay > 0) root.selectedDay = monthFlip.targetDay
-                root.currentMonth = monthFlip.targetMonth
-                root.currentYear = monthFlip.targetYear
-                root.reloadEvents()
+                root.applyMonthTarget()
                 root.gridShift = monthFlip.shiftDir * 18
             }
         }
@@ -165,31 +163,43 @@ Item {
         }
     }
 
+    // A flip stopped before its fade-out ends would otherwise drop the month it was heading to.
+    function applyMonthTarget() {
+        if (!monthFlip.targetPending) return
+        monthFlip.targetPending = false
+        if (monthFlip.targetDay > 0) root.selectedDay = monthFlip.targetDay
+        root.currentMonth = monthFlip.targetMonth
+        root.currentYear = monthFlip.targetYear
+        root.reloadEvents()
+    }
+
+    function flipTo(year, month, day, delta) {
+        if (monthFlip.running) monthFlip.stop()
+        monthFlip.targetMonth = month
+        monthFlip.targetYear = year
+        monthFlip.targetDay = day
+        monthFlip.shiftDir = delta >= 0 ? 1 : -1
+        monthFlip.targetPending = true
+        monthFlip.start()
+    }
+
     function changeMonth(delta) {
+        applyMonthTarget()
         let m = currentMonth + delta
         let y = currentYear
         while (m < 1) { m += 12; y-- }
         while (m > 12) { m -= 12; y++ }
-        if (monthFlip.running) monthFlip.stop()
-        monthFlip.targetMonth = m
-        monthFlip.targetYear = y
-        monthFlip.targetDay = 0
-        monthFlip.shiftDir = delta >= 0 ? 1 : -1
-        monthFlip.start()
+        flipTo(y, m, 0, delta)
     }
 
     function jumpToToday() {
+        applyMonthTarget()
         let delta = (todayYear - currentYear) * 12 + (todayMonth - currentMonth)
         if (delta === 0) {
             selectedDay = todayDay
             return
         }
-        if (monthFlip.running) monthFlip.stop()
-        monthFlip.targetMonth = todayMonth
-        monthFlip.targetYear = todayYear
-        monthFlip.targetDay = todayDay
-        monthFlip.shiftDir = delta >= 0 ? 1 : -1
-        monthFlip.start()
+        flipTo(todayYear, todayMonth, todayDay, delta)
     }
 
     function formatSelectedDate(key) {
