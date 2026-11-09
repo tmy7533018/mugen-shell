@@ -35,6 +35,14 @@ func usesLegacyThinking(model string) bool {
 	return false
 }
 
+// The live pre-4.6 tiers (Haiku, Sonnet and Opus 4.5) cap output at 64K, every later model at 128K.
+func maxOutputTokens(model string) int {
+	if usesLegacyThinking(model) {
+		return 64000
+	}
+	return 128000
+}
+
 // These think unconditionally, and an explicit "disabled" is a 400.
 func thinkingAlwaysOn(model string) bool {
 	for _, p := range []string{"claude-fable-", "claude-mythos-", "claude-opus-5-5", "claude-sonnet-5-5"} {
@@ -340,6 +348,7 @@ func (a *Anthropic) chat(ctx context.Context, model string, messages []Message, 
 	case alwaysOn:
 		maxTokens += effortHeadroom[lowestEffort]
 	}
+	maxTokens = min(maxTokens, maxOutputTokens(model))
 	payload := map[string]any{
 		"model":      model,
 		"messages":   msgs,
@@ -351,7 +360,8 @@ func (a *Anthropic) chat(ctx context.Context, model string, messages []Message, 
 	}
 	if opts.Thinking {
 		if usesLegacyThinking(model) {
-			payload["thinking"] = map[string]any{"type": "enabled", "budget_tokens": effortHeadroom[a.effort]}
+			budget := min(effortHeadroom[a.effort], maxTokens-a.maxTokens)
+			payload["thinking"] = map[string]any{"type": "enabled", "budget_tokens": budget}
 		} else {
 			// Newer models default to "omitted", which streams every thinking block empty.
 			payload["thinking"] = map[string]any{"type": "adaptive", "display": "summarized"}
