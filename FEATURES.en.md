@@ -94,12 +94,12 @@ The details behind each item in the [README](README.en.md) feature list.
 ## Customization
 
 - Change it all in the Settings window (`Super + ,`), where you can search for any option
-- **Appearance**: bar shape, color, size, margins and auto-hide, which bar icons show and in what order, left or right side, separators (drag to rearrange), transparency, blur, animation speed, reduce motion, clock format, first day of the week
+- **Appearance**: dark mode, bar shape, color, size, margins and auto-hide, which bar icons show and in what order, left or right side, separators (drag to rearrange), the bar's backdrop while a panel is open (on or off, palette, softness), transparency, blur, animation speed, reduce motion, clock format, date format, weather (on or off, location, °C / °F), first day of the week
 - **Wallpaper**: when videos pause, speed and sound, apps that pause them, brightness and saturation, fit, the switch effect, slideshow
 - **Sound**: the volume step and limit, notification and timer sounds; drop in audio files of your own to use any sound you like
 - **Connectivity**: connect to WiFi and Bluetooth, auto-join and forget saved networks, forget paired devices, airplane mode (only on machines with a battery)
 - **Idle & Lock**: time until screen-off, sleep and lock
-- **System**: which monitor shows the bar, workspace count, turning Yura off, always showing the battery percentage (only on machines with a battery)
+- **System**: which monitor shows the bar, workspace count, the terminal the launcher uses, typing on the desktop to search (on or off), turning Yura off, always showing the battery percentage (only on machines with a battery)
 
 ## Yura
 
