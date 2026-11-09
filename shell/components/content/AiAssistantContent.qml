@@ -160,9 +160,13 @@ FocusScope {
         interval: 200
         repeat: false
         onTriggered: {
-            if (root.aiAvailable) inputField.forceActiveFocus()
+            if (root.aiAvailable && modeManager.isMode("ai")) inputField.forceActiveFocus()
         }
     }
+
+    // The input stays disabled until /health answers, which can land after the open's focus attempt.
+    onAiAvailableChanged: if (aiAvailable && hasModel && modeManager.isMode("ai")) focusTimer.restart()
+    onHasModelChanged: if (aiAvailable && hasModel && modeManager.isMode("ai")) focusTimer.restart()
 
 
     MouseArea {

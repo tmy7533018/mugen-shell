@@ -140,9 +140,15 @@ FocusScope {
         interval: 200
         repeat: false
         onTriggered: {
-            if (root.aiAvailable) inputBar.field.forceActiveFocus()
+            const focused = root.Window.activeFocusItem
+            const textHasKeyboard = focused && "cursorPosition" in focused
+            if (root.aiAvailable && root.hasModel && !textHasKeyboard) inputBar.field.forceActiveFocus()
         }
     }
+
+    // The composer stays hidden until /health answers, which can land after the open's focus attempt.
+    onAiAvailableChanged: if (aiAvailable && hasModel) focusTimer.restart()
+    onHasModelChanged: if (aiAvailable && hasModel) focusTimer.restart()
 
     Ai.ChatBackdrop {
         anchors.fill: parent

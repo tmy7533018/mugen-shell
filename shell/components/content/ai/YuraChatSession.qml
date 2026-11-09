@@ -414,11 +414,11 @@ Item {
     }
 
     // Left alone, the emptied view stays marked as that chat and clicking it again is a no-op.
-    function failOpening(convId) {
+    function failOpening(convId, reason) {
         const sentMeanwhile = messages.length > 0
         if (convId !== currentConvId || sentMeanwhile) return
         newChat()
-        turnFailure = "Couldn't open the chat: connection failed"
+        turnFailure = "Couldn't open the chat: " + reason
     }
 
     function deleteConversation(convId) {
@@ -704,21 +704,24 @@ Item {
         id: selectConvProcess
         running: false
         property string payload: ""
-        property string buf: ""
         property int startedId: 0
-        command: ["curl", ...root._transportArgs, "-sS", "--max-time", "2", "-X", "POST",
+        // -f: without it a 400 exits 0 and the read-back lands on whichever chat the server still has open.
+        command: ["curl", ...root._transportArgs, "-sS", "-f", "--max-time", "2", "-X", "POST",
                   root._baseUrl + "/conversations/" + payload + "/select"]
 
-        stdout: SplitParser { onRead: data => { selectConvProcess.buf += data } }
         // Quickshell reruns a busy Process with the newest payload, so match the id this run sent.
-        onRunningChanged: { if (running) { buf = ""; startedId = parseInt(payload) } }
+        onRunningChanged: { if (running) startedId = parseInt(payload) }
 
         onExited: (exitCode) => {
-            if (exitCode !== 0) {
-                root.failOpening(selectConvProcess.startedId)
+            if (exitCode === 0) {
+                loadCurrentProcess.running = true
                 return
             }
-            loadCurrentProcess.running = true
+            const curlHttpError = 22
+            const refused = exitCode === curlHttpError
+            // A refused id is almost always a row deleted elsewhere, so the list is stale too.
+            if (refused) root.refreshConversations()
+            root.failOpening(selectConvProcess.startedId, refused ? "the backend refused it" : "connection failed")
         }
     }
 
