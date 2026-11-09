@@ -45,15 +45,17 @@ func (s *Server) handleGetConfig(w http.ResponseWriter, _ *http.Request) {
 
 func (s *Server) handlePutConfig(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxRequestBody)
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	s.configMu.Lock()
+	defer s.configMu.Unlock()
 	// Decode over the existing config so a partial body patches rather than wiping sections.
 	cfg, err := config.Load()
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-	body, err := io.ReadAll(r.Body)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 	// The decode merges maps, so clear first or a deleted MCP server would survive.

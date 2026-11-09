@@ -44,6 +44,8 @@ type Server struct {
 
 	// Serializes /chat's resolve → append window so concurrent turns can't cross messages.
 	chatSetupMu sync.Mutex
+	// A PUT rewrites the whole file from what it loaded, so two at once lose one section.
+	configMu sync.Mutex
 }
 
 func New(registry *provider.Registry, hist *history.History, st *store.Store, t *tools.Registry, m *mcp.Manager, ctxCfg config.Context) *Server {
