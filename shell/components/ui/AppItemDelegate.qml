@@ -221,7 +221,7 @@ Item {
                             fallbackIcon.visible = false
                         } else if (status === Image.Loading) {
                             visible = false
-                            fallbackIcon.visible = true
+                            fallbackIcon.visible = false
                         }
                     }
                 }
