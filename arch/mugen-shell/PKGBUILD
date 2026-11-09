@@ -23,6 +23,8 @@ prepare() {
   mkdir -p "$(_tree)"
   # -C has to precede -T or GNU tar resolves the file list against the cwd instead.
   git -C "$repo" ls-files -z | tar -C "$repo" -cf - --null -T - | tar -xf - -C "$(_tree)"
+  cd "$(_tree)/ai"
+  go mod download -modcacherw
 }
 
 build() {
