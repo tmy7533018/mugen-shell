@@ -68,6 +68,11 @@ Rectangle {
         return JSON.stringify({ history: { retain_days: section.retainDays } })
     }
 
+    function pickRetention(days) {
+        if (section.saving) return
+        section.retainDays = days
+    }
+
     function applyRetention() {
         if (saveProcess.running) return
         section.saving = true
@@ -119,13 +124,16 @@ Rectangle {
         backend: aiBackend
         path: "/config"
         onExited: (exitCode) => {
-            if (exitCode !== 0) return
+            if (exitCode !== 0) { loadRetry.restart(); return }
             try {
                 let cfg = (JSON.parse(loadConfigProcess.buf).config) || {}
                 let rd = (cfg.history && cfg.history.retain_days) || 0
-                section.retainDays = rd
+                let keepPick = section.retainDirty
                 section.savedRetainDays = rd
-            } catch (e) {}
+                if (!keepPick) section.retainDays = rd
+            } catch (e) {
+                section.statusText = "parse failed"
+            }
         }
     }
 
@@ -361,7 +369,7 @@ Rectangle {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: { section.retainDays = presetChip.modelData; section.bump() }
+                        onClicked: { section.pickRetention(presetChip.modelData); section.bump() }
                     }
                 }
             }

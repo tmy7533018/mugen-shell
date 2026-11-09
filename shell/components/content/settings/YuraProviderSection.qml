@@ -21,6 +21,7 @@ Rectangle {
 
     property bool isExpanded: false
     property bool loaded: false
+    property string statusText: ""
 
     property var rows: []
 
@@ -99,7 +100,10 @@ Rectangle {
                     }
                 ]
                 section.loaded = true
-            } catch (e) {}
+                section.statusText = ""
+            } catch (e) {
+                section.statusText = "parse failed"
+            }
         }
     }
 
@@ -226,31 +230,40 @@ Rectangle {
             }
         }
 
-        Rectangle {
-            Layout.preferredWidth: 96
-            Layout.preferredHeight: 28
-            Layout.alignment: Qt.AlignRight
-            radius: 14
-            color: refreshMouse.containsMouse
-                ? Qt.rgba(0.55, 0.55, 0.65, 0.32)
-                : Qt.rgba(0.55, 0.55, 0.65, 0.22)
-            Behavior on color { ColorAnimation { duration: Theme.Motion.fast } }
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
 
-            Text {
-                anchors.centerIn: parent
-                text: "Refresh"
-                color: section.theme ? section.theme.textPrimary : Qt.rgba(0.92, 0.92, 0.96, 0.90)
-                font.pixelSize: 11
-                font.family: "M PLUS 2"
-                font.weight: Font.Medium
+            YuraStatusText {
+                theme: section.theme
+                text: section.statusText
             }
 
-            MouseArea {
-                id: refreshMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: { loadProcess.running = true; section.bump() }
+            Rectangle {
+                Layout.preferredWidth: 96
+                Layout.preferredHeight: 28
+                radius: 14
+                color: refreshMouse.containsMouse
+                    ? Qt.rgba(0.55, 0.55, 0.65, 0.32)
+                    : Qt.rgba(0.55, 0.55, 0.65, 0.22)
+                Behavior on color { ColorAnimation { duration: Theme.Motion.fast } }
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "Refresh"
+                    color: section.theme ? section.theme.textPrimary : Qt.rgba(0.92, 0.92, 0.96, 0.90)
+                    font.pixelSize: 11
+                    font.family: "M PLUS 2"
+                    font.weight: Font.Medium
+                }
+
+                MouseArea {
+                    id: refreshMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: { loadProcess.running = true; section.bump() }
+                }
             }
         }
     }

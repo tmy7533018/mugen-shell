@@ -40,6 +40,7 @@ Rectangle {
     }
 
     property string qsConfig: ""
+    property bool loaded: false
     property bool auditEnabled: true
     property bool auditBusy: false
     property bool auditTarget: true
@@ -60,20 +61,30 @@ Rectangle {
         stdout: SplitParser { onRead: data => configProc.buf += data }
         onRunningChanged: { if (running) buf = "" }
         onExited: (exitCode) => {
-            if (exitCode !== 0) return
+            if (exitCode !== 0) { section.auditStatus = "load failed"; loadRetry.restart(); return }
             try {
                 let c = JSON.parse(configProc.buf)
                 section.qsConfig = (c.config && c.config.shell && c.config.shell.qs_config) || ""
                 // Missing [logging] (older backend) means the auditor is always on.
                 let lg = c.config && c.config.logging
                 section.auditEnabled = !(lg && lg.audit === false)
-            } catch (e) {}
+                section.loaded = true
+                if (section.auditStatus === "load failed") section.auditStatus = ""
+            } catch (e) {
+                section.auditStatus = "parse failed"
+            }
         }
+    }
+
+    Timer {
+        id: loadRetry
+        interval: 3000
+        onTriggered: if (!section.loaded) configProc.running = true
     }
 
     // PUT /config merges, so one field is enough and nothing edited elsewhere gets clobbered.
     function toggleAudit() {
-        if (auditSaveProc.running) return
+        if (!section.loaded || auditSaveProc.running) return
         section.auditBusy = true
         section.auditTarget = !section.auditEnabled
         section.auditStatus = "saving…"
@@ -267,8 +278,8 @@ Rectangle {
                 Layout.alignment: Qt.AlignVCenter
                 checked: section.auditEnabled
                 theme: section.theme
-                enabled: !section.auditBusy
-                opacity: section.auditBusy ? 0.5 : 1.0
+                enabled: section.loaded && !section.auditBusy
+                opacity: enabled ? 1.0 : 0.5
 
                 onToggled: section.toggleAudit()
             }
