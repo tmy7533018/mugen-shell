@@ -28,16 +28,32 @@ def write_atomic(path, text):
 
 cfg, seconds = sys.argv[1], int(sys.argv[2])
 with open(cfg) as f:
-    content = f.read()
+    lines = f.readlines()
+content = "".join(lines)
 
-def replace(match):
-    block = match.group(0)
+# Brace depth, not a regex: a `}` inside the listener (`${HOME}`, an inline dpms call) would end the match early.
+def find_blocks(lns):
+    blocks, i, n = [], 0, len(lns)
+    while i < n:
+        if re.match(r"\s*listener\s*\{", lns[i]):
+            depth = lns[i].count("{") - lns[i].count("}")
+            start, j = i, i
+            while depth > 0 and j + 1 < n:
+                j += 1
+                depth += lns[j].count("{") - lns[j].count("}")
+            blocks.append((start, j))
+            i = j + 1
+        else:
+            i += 1
+    return blocks
+
+for (s, e) in reversed(find_blocks(lines)):
+    block = "".join(lines[s:e + 1])
     # The lockscreen listener runs the lock directly (without `before_sleep`).
     if re.search(r"on-timeout\s*=\s*\S*mugen-lock\.sh\b", block):
-        block = re.sub(r"timeout\s*=\s*\d+", f"timeout = {seconds}", block, count=1)
-    return block
+        lines[s:e + 1] = [re.sub(r"timeout\s*=\s*\d+", f"timeout = {seconds}", block, count=1)]
 
-new = re.sub(r"listener\s*\{[^}]+\}", replace, content)
+new = "".join(lines)
 if new == content:
     sys.stderr.write("warning: no lockscreen listener matched; nothing changed\n")
 
