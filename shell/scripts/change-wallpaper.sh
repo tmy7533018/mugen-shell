@@ -44,6 +44,12 @@ read_current_wallpaper() {
   if [[ -r "$CURRENT_WALLPAPER_FILE" ]]; then tr -d '\n' < "$CURRENT_WALLPAPER_FILE" || true; fi
 }
 
+record_current_wallpaper() {
+  local tmp="$CURRENT_WALLPAPER_FILE.$$.tmp"
+  printf '%s\n' "$1" > "$tmp" || { rm -f "$tmp"; return 1; }
+  mv -f "$tmp" "$CURRENT_WALLPAPER_FILE"
+}
+
 absolute_path() {
   printf '%s' "$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
 }
@@ -342,7 +348,7 @@ if is_image "$WALLPAPER_ABS"; then
     exit 1
   fi
 
-  echo "$WALLPAPER_ABS" > "$CURRENT_WALLPAPER_FILE"
+  record_current_wallpaper "$WALLPAPER_ABS"
   echo "Image wallpaper set successfully"
   debug_log "Image wallpaper set successfully"
 
@@ -398,7 +404,7 @@ elif is_video "$WALLPAPER_ABS"; then
 
   for i in {1..20}; do
     if pgrep mpvpaper >/dev/null 2>&1; then
-      echo "$WALLPAPER_ABS" > "$CURRENT_WALLPAPER_FILE"
+      record_current_wallpaper "$WALLPAPER_ABS"
       echo "Video wallpaper is playing"
       debug_log "mpvpaper: started successfully"
       exit 0
