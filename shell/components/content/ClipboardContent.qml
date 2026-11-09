@@ -37,11 +37,23 @@ FocusScope {
         onTriggered: root.clearArmed = false
     }
 
+    // Enter can beat the search debounce, so it waits for the list it was typed against.
+    property bool activateWhenLoaded: false
+
+    function activateEntry(index) {
+        clipboardManager.selectItem(history[index].id)
+        modeManager.closeAllModes()
+    }
+
     // A JS-array model resets the whole view on reload, so park hover and scroll until it lands.
     property bool suppressHover: false
     property real pendingContentY: -1
     onHistoryChanged: {
         suppressHover = false
+        if (activateWhenLoaded && !clipboardManager.historyPending()) {
+            activateWhenLoaded = false
+            if (history.length > 0) activateEntry(0)
+        }
         if (pendingContentY < 0) return
         const y = pendingContentY
         pendingContentY = -1
@@ -54,6 +66,7 @@ FocusScope {
     Connections {
         target: modeManager
         function onCurrentModeChanged() {
+            root.activateWhenLoaded = false
             if (modeManager.isMode("clipboard")) {
                 clipboardManager.searchQuery = ""
                 clipboardManager.loadHistory()
@@ -306,6 +319,7 @@ FocusScope {
                 resultCount: root.history.length
 
                 onSearchTextChanged: (text) => {
+                    root.activateWhenLoaded = false
                     root.clipboardManager.searchQuery = text
                     root.currentIndex = -1
                     root.modeManager.bump()
@@ -321,9 +335,11 @@ FocusScope {
                 }
 
                 onRequestActivateSelected: () => {
-                    const i = root.currentIndex >= 0 ? root.currentIndex : 0
-                    root.clipboardManager.selectItem(root.history[i].id)
-                    root.modeManager.closeAllModes()
+                    if (root.clipboardManager.historyPending()) {
+                        root.activateWhenLoaded = true
+                        return
+                    }
+                    root.activateEntry(root.currentIndex >= 0 ? root.currentIndex : 0)
                 }
             }
 

@@ -79,6 +79,10 @@ QtObject {
 
     onSearchQueryChanged: searchDebounce.restart()
 
+    function historyPending() {
+        return searchDebounce.running || isLoading || reloadQueued
+    }
+
     property Timer searchDebounce: Timer {
         interval: 120
         onTriggered: root.loadHistory()
