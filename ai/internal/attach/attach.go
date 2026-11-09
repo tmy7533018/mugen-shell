@@ -4,6 +4,7 @@ package attach
 import (
 	"encoding/base64"
 	"fmt"
+	"io"
 	"mime"
 	"net/http"
 	"os"
@@ -68,7 +69,7 @@ func Load(paths []string) (Attachments, error) {
 		return out, fmt.Errorf("too many attachments: %d (max %d)", len(paths), MaxPerMessage)
 	}
 	for _, p := range paths {
-		img, doc, err := load(p)
+		img, doc, err := load(p, true)
 		if err != nil {
 			return Attachments{}, err
 		}
@@ -82,9 +83,18 @@ func Load(paths []string) (Attachments, error) {
 }
 
 func LoadBestEffort(paths []string) Attachments {
+	return loadBestEffort(paths, true)
+}
+
+// PeekBestEffort reads only as much of each file as a document keeps, so images come back without Data.
+func PeekBestEffort(paths []string) Attachments {
+	return loadBestEffort(paths, false)
+}
+
+func loadBestEffort(paths []string, withImageData bool) Attachments {
 	var out Attachments
 	for _, p := range paths {
-		img, doc, err := load(p)
+		img, doc, err := load(p, withImageData)
 		if err != nil {
 			continue
 		}
@@ -97,7 +107,7 @@ func LoadBestEffort(paths []string) Attachments {
 	return out
 }
 
-func load(path string) (*provider.Image, *Document, error) {
+func load(path string, withImageData bool) (*provider.Image, *Document, error) {
 	if !filepath.IsAbs(path) {
 		return nil, nil, fmt.Errorf("attachment path must be absolute: %q", path)
 	}
@@ -111,22 +121,36 @@ func load(path string) (*provider.Image, *Document, error) {
 	if info.Size() > MaxBytes {
 		return nil, nil, fmt.Errorf("attachment %q is %d bytes, over the %d byte limit", path, info.Size(), MaxBytes)
 	}
-	data, err := os.ReadFile(path)
+	data, err := readUpTo(path, withImageData)
 	if err != nil {
 		return nil, nil, fmt.Errorf("attachment %q: %w", path, err)
 	}
 
 	mediaType, _, _ := mime.ParseMediaType(http.DetectContentType(data))
 	if supportedImages[mediaType] {
-		return &provider.Image{
-			MediaType: mediaType,
-			Data:      base64.StdEncoding.EncodeToString(data),
-		}, nil, nil
+		img := &provider.Image{MediaType: mediaType}
+		if withImageData {
+			img.Data = base64.StdEncoding.EncodeToString(data)
+		}
+		return img, nil, nil
 	}
 	if doc, ok := asDocument(filepath.Base(path), data); ok {
 		return nil, &doc, nil
 	}
 	return nil, nil, fmt.Errorf("attachment %q is neither a supported image nor UTF-8 text (%s)", path, mediaType)
+}
+
+// One byte past MaxTextBytes is enough for asDocument to tell a cut file from a whole one.
+func readUpTo(path string, whole bool) ([]byte, error) {
+	if whole {
+		return os.ReadFile(path)
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	return io.ReadAll(io.LimitReader(f, MaxTextBytes+1))
 }
 
 // DetectContentType calls anything unsigned octet-stream, so judge these on their bytes.

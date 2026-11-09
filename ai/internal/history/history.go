@@ -63,11 +63,11 @@ func messageTokens(m provider.Message) int {
 	return n
 }
 
-func expandStored(stored []store.Message) (msgs []provider.Message, rowStarts []int) {
+func expandStored(stored []store.Message, loadAttachments func([]string) attach.Attachments) (msgs []provider.Message, rowStarts []int) {
 	rowStarts = make([]int, len(stored))
 	for i, m := range stored {
 		rowStarts[i] = len(msgs)
-		att := attach.LoadBestEffort(m.Attachments)
+		att := loadAttachments(m.Attachments)
 		msgs = append(msgs, expandRow(m.ID, m.Role, m.Content, m.ToolCalls, att)...)
 	}
 	return msgs, rowStarts
@@ -123,7 +123,7 @@ func (h *History) switchLocked(id int64) error {
 	for _, m := range msgs {
 		h.lastMsgID = max(h.lastMsgID, m.ID)
 	}
-	expanded, _ := expandStored(msgs)
+	expanded, _ := expandStored(msgs, attach.LoadBestEffort)
 	h.messages = append(h.messages[:0], expanded...)
 	h.truncateLocked()
 	return nil
@@ -456,7 +456,7 @@ func (h *History) ContextDropped(convID int64) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	msgs, rowStarts := expandStored(stored)
+	msgs, rowStarts := expandStored(stored, attach.PeekBestEffort)
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	drop := dropCount(msgs, h.max, h.maxTokens)

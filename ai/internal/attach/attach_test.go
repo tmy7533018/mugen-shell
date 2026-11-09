@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -215,5 +216,30 @@ func TestLoadKeepsTextAtExactlyTheCap(t *testing.T) {
 	}
 	if doc := att.Documents[0]; doc.Truncated {
 		t.Errorf("a %d byte file claims it was truncated", len(doc.Content))
+	}
+}
+
+func TestPeekMatchesLoadWithoutTheImageBytes(t *testing.T) {
+	dir := t.TempDir()
+	paths := []string{writePNG(t, dir, "shot.png")}
+	for name, data := range map[string]string{
+		"cut-mid-rune.txt": strings.Repeat("a", MaxTextBytes-1) + "あ" + strings.Repeat("b", 100),
+		"exact-cap.txt":    "a" + strings.Repeat("あ", MaxTextBytes/3),
+		"short.txt":        "hello",
+	} {
+		path := filepath.Join(dir, name)
+		if err := os.WriteFile(path, []byte(data), 0o644); err != nil {
+			t.Fatalf("write: %v", err)
+		}
+		paths = append(paths, path)
+	}
+
+	full, peek := LoadBestEffort(paths), PeekBestEffort(paths)
+
+	if len(peek.Images) != 1 || peek.Images[0].MediaType != "image/png" || peek.Images[0].Data != "" {
+		t.Errorf("peeked images = %+v, want one image/png with no data", peek.Images)
+	}
+	if !reflect.DeepEqual(peek.Documents, full.Documents) {
+		t.Errorf("peeked documents differ from loaded ones:\npeek %+v\nfull %+v", peek.Documents, full.Documents)
 	}
 }
