@@ -456,6 +456,7 @@ FocusScope {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
+                            if (root.displayingResponse) return
                             if (root.streaming) {
                                 root.stopStreaming()
                             } else {
