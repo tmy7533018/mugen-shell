@@ -111,7 +111,14 @@ flock -w 5 9 || exit 0
 SRC="$(matugen_source)"
 [[ -n "$SRC" ]] || exit 0
 
-run_matugen "$SRC" >/dev/null || {
-  notify_failure "matugen failed, so app colours did not follow $MODE mode"
+if ! matugen_log="$(run_matugen "$SRC")"; then
+  printf '%s\n' "$matugen_log" | tail -n 20 >&2
+  # matugen reports through color-eyre: a numbered cause chain, then backtrace hints.
+  reason="$(printf '%s\n' "$matugen_log" | sed 's/\x1b\[[0-9;]*m//g' | awk '
+    /^ *[0-9]+: / { sub(/^ *[0-9]+: */, ""); sub(/\.$/, ""); chain = chain (chain == "" ? "" : ": ") $0; next }
+    /^Backtrace omitted|^Run with RUST_BACKTRACE|^[[:space:]]*$/ { next }
+    { last = $0 }
+    END { print (chain != "" ? chain : last) }')"
+  notify_failure "matugen failed, so app colours did not follow $MODE mode${reason:+: $reason}"
   exit 1
-}
+fi
