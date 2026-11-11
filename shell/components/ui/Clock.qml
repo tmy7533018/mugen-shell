@@ -68,6 +68,7 @@ Text {
         interval: clockText.msToNextSecond()
         repeat: true
         running: clockText.visible && parent.visible
+        onRunningChanged: if (running) tick.triggered()
         onTriggered: {
             tick.interval = clockText.msToNextSecond();
             const now = new Date();
