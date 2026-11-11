@@ -21,7 +21,9 @@ cd mugen-shell
 ./install.sh --yes
 ```
 
-オプションの一覧は `./install.sh --help` で出ます。
+オプションの一覧は `./install.sh --help` で出ます。zsh の設定を選んだ場合は、ログインシェルが zsh でないと反映されないので `chsh -s /usr/bin/zsh` で切り替えます。
+
+Wi-Fi パネルは NetworkManager で動きます。systemd-networkd や iwd でネットワークを管理していると install.sh は NetworkManager を有効にしないので、パネルから Wi-Fi を操作できません。
 
 終わったら再起動して、ディスプレイマネージャのセッション一覧から **mugen-shell** を選んでください。
 
@@ -67,9 +69,9 @@ cd mugen-shell
 }
 ```
 
-`sudo nixos-rebuild switch --flake "/etc/nixos#mybox"` を実行し、**Hyprland** のセッションでログインします。
+`sudo nixos-rebuild switch --flake "/etc/nixos#mybox"` を実行し、**Hyprland** のセッションでログインします。ディスプレイマネージャを入れていない場合は、TTY でログインして `start-hyprland` を実行します。
 
-**ターミナルの設定もそろえる (オプション)**: 次の 2 行を足し、`~/.zshrc` に `source ~/.config/mugen-shell/mugen-shell.zshrc` を書きます。
+**ターミナルの設定もそろえる (オプション)**: 次の 2 行を足し、`~/.zshrc` に `source ~/.config/mugen-shell/mugen-shell.zshrc` を書きます。ログインシェルが zsh でないと読まれないので、まだなら `configuration.nix` に `programs.zsh.enable = true;` と `users.users.YOUR_USER.shell = pkgs.zsh;` を書きます。
 
 ```nix
 programs.mugen-shell.zsh.enable = true;                    # システム層
@@ -131,7 +133,7 @@ systemctl --user restart mugen-ai.service
 
 ### モデル選び
 
-ツール実行が安定するのは API 経由の Claude / Gemini です。Ollama なら `qwen3:14b`。`qwen3:4b` を使う場合は **Thinking** を ON にします。
+ツール実行が安定するのは API 経由の Claude / Gemini です。Ollama なら `qwen3:14b`。`qwen3:4b` を使う場合は、チャットパネルの **Think** を ON にします (バーの Yura は Settings → Yura → Panel の **Bar Yura thinking**)。
 
 <details>
 <summary><b>MCP サーバ</b>: 外部ツールを取り込む</summary>

@@ -54,7 +54,7 @@ The steps are in [SETUP.en.md](SETUP.en.md).
 To try it without installing, use the demo VM. The user name and password are both `mugen` (the same password unlocks the screen).
 
 ```sh
-nix build "github:tmy7533018/mugen-shell#nixosConfigurations.vm.config.system.build.vm" && ./result/bin/run-mugen-vm-vm
+nix --extra-experimental-features "nix-command flakes" build "github:tmy7533018/mugen-shell#nixosConfigurations.vm.config.system.build.vm" && ./result/bin/run-mugen-vm-vm
 ```
 
 ---

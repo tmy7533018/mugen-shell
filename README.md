@@ -56,7 +56,7 @@ Hyprland + Quickshell デスクトップ向けの私の dotfiles を、Arch の�
 インストールせずに試すにはデモ VM を使います。ユーザー名とパスワードはどちらも `mugen` です (ロック解除も同じパスワード)。
 
 ```sh
-nix build "github:tmy7533018/mugen-shell#nixosConfigurations.vm.config.system.build.vm" && ./result/bin/run-mugen-vm-vm
+nix --extra-experimental-features "nix-command flakes" build "github:tmy7533018/mugen-shell#nixosConfigurations.vm.config.system.build.vm" && ./result/bin/run-mugen-vm-vm
 ```
 
 ---

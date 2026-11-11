@@ -21,7 +21,9 @@ To run it without the menu:
 ./install.sh --yes
 ```
 
-`./install.sh --help` lists the options.
+`./install.sh --help` lists the options. If you pick the zsh config, it only takes effect when zsh is your login shell, so switch with `chsh -s /usr/bin/zsh`.
+
+The Wi-Fi panel runs on NetworkManager. If systemd-networkd or iwd manages your network, install.sh leaves NetworkManager disabled and the panel cannot control Wi-Fi.
 
 When it finishes, reboot and pick **mugen-shell** from your display manager's session list.
 
@@ -67,9 +69,9 @@ When it finishes, reboot and pick **mugen-shell** from your display manager's se
 }
 ```
 
-Then run `sudo nixos-rebuild switch --flake "/etc/nixos#mybox"` and log in to the **Hyprland** session.
+Then run `sudo nixos-rebuild switch --flake "/etc/nixos#mybox"` and log in to the **Hyprland** session. Without a display manager, log in on a TTY and run `start-hyprland`.
 
-**Terminal styling (optional)**: add both lines below and put `source ~/.config/mugen-shell/mugen-shell.zshrc` in your `~/.zshrc`.
+**Terminal styling (optional)**: add both lines below and put `source ~/.config/mugen-shell/mugen-shell.zshrc` in your `~/.zshrc`. It is only read when zsh is your login shell, so if it isn't yet, add `programs.zsh.enable = true;` and `users.users.YOUR_USER.shell = pkgs.zsh;` to `configuration.nix`.
 
 ```nix
 programs.mugen-shell.zsh.enable = true;                    # system layer
@@ -131,7 +133,7 @@ systemctl --user restart mugen-ai.service
 
 ### Choosing a model
 
-Hosted Claude and Gemini drive the tools most reliably. On Ollama use `qwen3:14b`. If you use `qwen3:4b`, turn **Thinking** on.
+Hosted Claude and Gemini drive the tools most reliably. On Ollama use `qwen3:14b`. If you use `qwen3:4b`, turn **Think** on in the chat panel (for the bar's Yura, **Bar Yura thinking** under Settings → Yura → Panel).
 
 <details>
 <summary><b>MCP servers</b>: pulling in external tools</summary>
