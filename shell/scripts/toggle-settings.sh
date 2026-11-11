@@ -5,6 +5,7 @@ set -uo pipefail
 
 # Resolved from this script's own location, so it cannot disagree with whoever launched it.
 SHELL_PATH="$(dirname "$0")/../settings-shell.qml"
+source "$(dirname "$0")/detached-window.sh"
 open_only=0
 if [[ "${1:-}" == "--open" ]]; then
     open_only=1
@@ -12,14 +13,10 @@ if [[ "${1:-}" == "--open" ]]; then
 fi
 category="${1:-}"
 
-# The check and the launch are one step, or two callers both start a window.
-LOCK_FILE="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/mugen-shell/toggle-settings.lock"
-mkdir -p "$(dirname "$LOCK_FILE")"
-exec 9>"$LOCK_FILE"
-flock 9
+window_lock toggle-settings
 
-if pgrep -f "/settings-shell\.qml" >/dev/null 2>&1; then
-    exec 9>&-
+if window_is_open "/settings-shell\.qml"; then
+    window_unlock
     if [[ -n "$category" ]]; then
         qs -p "$SHELL_PATH" ipc call settings openCategory "$category"
         "$(dirname "$0")/raise-window.sh" "Mugen Settings"
@@ -32,8 +29,7 @@ if pgrep -f "/settings-shell\.qml" >/dev/null 2>&1; then
 fi
 
 if [[ -n "$category" ]]; then
-    MUGEN_SETTINGS_CATEGORY="$category" setsid nohup quickshell -p "$SHELL_PATH" -d >/dev/null 2>&1 9>&- &
+    MUGEN_SETTINGS_CATEGORY="$category" window_launch "$SHELL_PATH"
 else
-    setsid nohup quickshell -p "$SHELL_PATH" -d >/dev/null 2>&1 9>&- &
+    window_launch "$SHELL_PATH"
 fi
-disown 2>/dev/null || true
