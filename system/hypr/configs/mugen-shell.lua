@@ -44,3 +44,8 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("wl-paste --type image --watch cliphist store")
     hl.exec_cmd("systemctl --user start hyprpolkitagent")
 end)
+
+-- HYPRLAND_NO_SD_TARGET also skips Hyprland's own stop on exit, and a target left up relaunches the bar with no compositor.
+hl.on("hyprland.shutdown", function()
+    hl.exec_cmd("systemctl --user stop graphical-session.target")
+end)
