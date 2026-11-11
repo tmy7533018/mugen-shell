@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -23,8 +24,8 @@ type Ollama struct {
 	// Overridden in tests, which can't wait out the real window.
 	stallTimeout time.Duration
 
-	visionMu    sync.Mutex
-	visionCache map[string]bool
+	capsMu    sync.Mutex
+	capsCache map[string][]string
 }
 
 // Past the cold load (covered by the header timeout) a silence this long means generation wedged.
@@ -37,52 +38,56 @@ func NewOllama(host string, numCtx int, keepAlive string) *Ollama {
 		keepAlive:    keepAlive,
 		http:         streamingHTTPClient(),
 		stallTimeout: ollamaStallTimeout,
-		visionCache:  map[string]bool{},
+		capsCache:    map[string][]string{},
 	}
 }
 
-func (o *Ollama) supportsVision(ctx context.Context, model string) bool {
-	o.visionMu.Lock()
-	cached, ok := o.visionCache[model]
-	o.visionMu.Unlock()
+func (o *Ollama) capabilities(ctx context.Context, model string) ([]string, bool) {
+	o.capsMu.Lock()
+	cached, ok := o.capsCache[model]
+	o.capsMu.Unlock()
 	if ok {
-		return cached
+		return cached, true
 	}
 
 	body, err := json.Marshal(map[string]any{"model": model})
 	if err != nil {
-		return true
+		return nil, false
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, o.host+"/api/show", bytes.NewReader(body))
 	if err != nil {
-		return true
+		return nil, false
 	}
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := o.http.Do(req)
 	if err != nil {
-		return true
+		return nil, false
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return true
+		return nil, false
 	}
 	var shown struct {
 		Capabilities []string `json:"capabilities"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&shown); err != nil {
-		return true
+		return nil, false
 	}
-	vision := false
-	for _, c := range shown.Capabilities {
-		if c == "vision" {
-			vision = true
-			break
-		}
-	}
-	o.visionMu.Lock()
-	o.visionCache[model] = vision
-	o.visionMu.Unlock()
-	return vision
+	o.capsMu.Lock()
+	o.capsCache[model] = shown.Capabilities
+	o.capsMu.Unlock()
+	return shown.Capabilities, true
+}
+
+func (o *Ollama) supportsVision(ctx context.Context, model string) bool {
+	caps, ok := o.capabilities(ctx, model)
+	return !ok || slices.Contains(caps, "vision")
+}
+
+// Only a model that lists capabilities without "completion" is hidden, so an unanswered or old Ollama hides nothing.
+func (o *Ollama) cannotChat(ctx context.Context, model string) bool {
+	caps, ok := o.capabilities(ctx, model)
+	return ok && len(caps) > 0 && !slices.Contains(caps, "completion")
 }
 
 func (o *Ollama) Name() string { return "ollama" }
@@ -351,9 +356,18 @@ func (o *Ollama) Models(ctx context.Context) ([]string, error) {
 		return nil, err
 	}
 
-	names := make([]string, len(result.Models))
+	hidden := make([]bool, len(result.Models))
+	var wg sync.WaitGroup
 	for i, m := range result.Models {
-		names[i] = m.Name
+		wg.Go(func() { hidden[i] = o.cannotChat(ctx, m.Name) })
+	}
+	wg.Wait()
+
+	names := make([]string, 0, len(result.Models))
+	for i, m := range result.Models {
+		if !hidden[i] {
+			names = append(names, m.Name)
+		}
 	}
 	return names, nil
 }
