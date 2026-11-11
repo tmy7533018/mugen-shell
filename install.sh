@@ -191,7 +191,7 @@ hypr_exec() {
 # The Yura window is Hyprland's exec-once child, not a unit, and keeps the old QML loaded.
 restart_yura_window() {
   local qml="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/mugen-shell/yura-shell.qml"
-  qs kill -p "$qml" 2> /dev/null || return 0
+  qs kill -p "$qml" > /dev/null 2>&1 || return 0
   printf '  restarting the Yura window onto the new files\n'
   hypr_exec "$(dirname "$qml")/scripts/yura-window.sh" \
     || warn "could not relaunch the Yura window; run $(dirname "$qml")/scripts/yura-window.sh yourself"
