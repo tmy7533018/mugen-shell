@@ -14,7 +14,6 @@ UI.SvgIcon {
         return val
     }
 
-    width: 1
     height: root.scaled(16)
     Layout.alignment: Qt.AlignVCenter
     source: Quickshell.shellDir + "/assets/icons/divider.svg"
