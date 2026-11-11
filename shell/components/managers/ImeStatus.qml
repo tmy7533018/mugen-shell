@@ -18,7 +18,7 @@ QtObject {
         interval: root.consecutiveFailures >= 3 ? 10000 : 1000
         repeat: true
         triggeredOnStart: true
-        running: root.active
+        running: root.active && !root.spawnFailed
         onTriggered: {
             if (!queryProc.running) queryProc.running = true
         }
