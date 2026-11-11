@@ -55,6 +55,9 @@ func thinkingAlwaysOn(model string) bool {
 
 const lowestEffort = "low"
 
+// The API rejects a legacy budget_tokens below this.
+const minThinkingBudget = 1024
+
 const thinkingSummaryBreak = "\n\n"
 
 // Per the preserved-thinking docs, Mythos 5.1 and every model before Fable 5.1 skip the check.
@@ -360,7 +363,7 @@ func (a *Anthropic) chat(ctx context.Context, model string, messages []Message, 
 	}
 	if opts.Thinking {
 		if usesLegacyThinking(model) {
-			budget := min(effortHeadroom[a.effort], maxTokens-a.maxTokens)
+			budget := max(minThinkingBudget, min(effortHeadroom[a.effort], maxTokens-a.maxTokens))
 			payload["thinking"] = map[string]any{"type": "enabled", "budget_tokens": budget}
 		} else {
 			// Newer models default to "omitted", which streams every thinking block empty.

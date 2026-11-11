@@ -30,6 +30,9 @@ func TestMaxTokensStaysWithinTheModelOutputCap(t *testing.T) {
 	}{
 		{"claude-haiku-4-5", "max", 2048, true, 64000},
 		{"claude-opus-4-5-20251101", "max", 2048, true, 64000},
+		{"claude-sonnet-4-5", "max", 62977, true, 64000},
+		{"claude-sonnet-4-5", "low", 64000, true, 64000},
+		{"claude-haiku-4-5", "high", 100000, true, 64000},
 		{"claude-sonnet-4-5", "high", 100000, false, 64000},
 		{"claude-sonnet-5", "max", 64000, true, 128000},
 		{"claude-opus-5-5", "low", 127000, false, 128000},
@@ -51,7 +54,8 @@ func TestMaxTokensStaysWithinTheModelOutputCap(t *testing.T) {
 		if maxTokens > c.cap {
 			t.Errorf("%s effort=%s reply=%d: max_tokens = %d, over the %d cap", c.model, c.effort, c.reply, maxTokens, c.cap)
 		}
-		if budget != 0 && (budget >= maxTokens || budget < 1024) {
+		legacyThinking := c.thinking && usesLegacyThinking(c.model)
+		if (legacyThinking || budget != 0) && (budget >= maxTokens || budget < 1024) {
 			t.Errorf("%s effort=%s: budget_tokens = %d with max_tokens %d, want 1024 <= budget < max_tokens", c.model, c.effort, budget, maxTokens)
 		}
 	}
