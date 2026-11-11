@@ -24,14 +24,14 @@ FocusScope {
 
     // Pinning the grid to this keeps its column count fixed while the panel widens.
     readonly property int expandedContentWidth:
-        root.width - 2 * (modeManager.scale(root.expandedMargin) + modeManager.scale(root.layerInset))
+        root.width - 2 * (modeManager.sideMargin(root.expandedMargin) + modeManager.scale(root.layerInset))
     readonly property int gridLeftGap: Math.floor((root.expandedContentWidth - gridView.width) / 2)
     readonly property int gridRightGap: root.expandedContentWidth - gridView.width - root.gridLeftGap
 
     readonly property var requiredBarSize: ({
         "height": modeManager.scale(root.expanded ? 560 : 240),
-        "leftMargin": modeManager.scale(root.expanded ? root.expandedMargin : root.collapsedMargin),
-        "rightMargin": modeManager.scale(root.expanded ? root.expandedMargin : root.collapsedMargin),
+        "leftMargin": modeManager.sideMargin(root.expanded ? root.expandedMargin : root.collapsedMargin),
+        "rightMargin": modeManager.sideMargin(root.expanded ? root.expandedMargin : root.collapsedMargin),
         "topMargin": modeManager.normalBarSize.topMargin,
         "bottomMargin": modeManager.normalBarSize.bottomMargin
     })

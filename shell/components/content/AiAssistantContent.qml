@@ -23,8 +23,8 @@ FocusScope {
 
     readonly property var requiredBarSize: ({
         "height": modeManager.scale(60),
-        "leftMargin": modeManager.scale(620),
-        "rightMargin": modeManager.scale(620),
+        "leftMargin": modeManager.sideMargin(620),
+        "rightMargin": modeManager.sideMargin(620),
         "topMargin": modeManager.normalBarSize.topMargin,
         "bottomMargin": modeManager.normalBarSize.bottomMargin
     })
@@ -185,8 +185,8 @@ FocusScope {
         id: panel
         anchors.fill: parent
         // Sit inside the rounded bar surface (requiredBarSize.leftMargin + 20).
-        anchors.leftMargin: modeManager.scale(640)
-        anchors.rightMargin: modeManager.scale(640)
+        anchors.leftMargin: modeManager.sideMargin(640)
+        anchors.rightMargin: modeManager.sideMargin(640)
         z: 3
         opacity: 0
         visible: true

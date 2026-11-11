@@ -20,8 +20,8 @@ Item {
 
     readonly property var requiredBarSize: ({
         "height": modeManager.scale(370),
-        "leftMargin": modeManager.scale(765),
-        "rightMargin": modeManager.scale(765),
+        "leftMargin": modeManager.sideMargin(765),
+        "rightMargin": modeManager.sideMargin(765),
         "topMargin": modeManager.normalBarSize.topMargin,
         "bottomMargin": modeManager.normalBarSize.bottomMargin
     })

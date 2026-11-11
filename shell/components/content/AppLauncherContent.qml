@@ -18,8 +18,8 @@ FocusScope {
 
     readonly property var requiredBarSize: ({
         "height": modeManager.scale(520),
-        "leftMargin": modeManager.scale(450),
-        "rightMargin": modeManager.scale(450),
+        "leftMargin": modeManager.sideMargin(450),
+        "rightMargin": modeManager.sideMargin(450),
         "topMargin": modeManager.normalBarSize.topMargin,
         "bottomMargin": modeManager.normalBarSize.bottomMargin
     })
@@ -572,8 +572,8 @@ FocusScope {
     Item {
         id: launcherLayer
         anchors.fill: parent
-        anchors.leftMargin: modeManager.scale(470)
-        anchors.rightMargin: modeManager.scale(470)
+        anchors.leftMargin: modeManager.sideMargin(470)
+        anchors.rightMargin: modeManager.sideMargin(470)
         anchors.topMargin: modeManager.scale(30)
         anchors.bottomMargin: modeManager.scale(30)
         z: 10

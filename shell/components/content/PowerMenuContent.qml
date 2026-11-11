@@ -15,8 +15,8 @@ FocusScope {
     property int currentButtonIndex: -1
     readonly property var requiredBarSize: ({
         "height": modeManager.scale(120),
-        "leftMargin": modeManager.scale(620),
-        "rightMargin": modeManager.scale(620),
+        "leftMargin": modeManager.sideMargin(620),
+        "rightMargin": modeManager.sideMargin(620),
         "topMargin": modeManager.normalBarSize.topMargin,
         "bottomMargin": modeManager.normalBarSize.bottomMargin
     })

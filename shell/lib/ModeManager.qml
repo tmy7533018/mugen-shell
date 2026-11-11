@@ -10,10 +10,18 @@ QtObject {
 
     property real screenWidth: 1920
     readonly property real baseWidth: Metrics.baseWidth
-    readonly property real scaleFactor: screenWidth / baseWidth
+    readonly property bool scaleFloored: screenWidth / baseWidth < Metrics.minScale
+    readonly property real scaleFactor: scaleFloored ? Metrics.minScale : screenWidth / baseWidth
 
     function scale(value) {
         return Math.round(value * scaleFactor)
+    }
+
+    // Once the scale is floored, scale(m) no longer centres a design-width panel, so derive the margin from the panel width.
+    function sideMargin(value) {
+        if (!scaleFloored)
+            return scale(value)
+        return Math.max(0, Math.round((screenWidth - scale(baseWidth - 2 * value)) / 2))
     }
 
     readonly property int designBarHeight: 60
