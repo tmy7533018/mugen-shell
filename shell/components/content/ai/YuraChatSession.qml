@@ -388,6 +388,8 @@ Item {
             stopStreaming()
         }
         if (truncateProcess.running) truncateProcess.abandoned = true
+        // A read still in flight carries the chat being left, and nothing reads after it to correct it.
+        turnSeq += 1
         messages = []
         currentConvId = 0
         turnFailure = ""
