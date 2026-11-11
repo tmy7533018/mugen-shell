@@ -24,6 +24,7 @@ prepare() {
   # -C has to precede -T or GNU tar resolves the file list against the cwd instead.
   git -C "$repo" ls-files -z | tar -C "$repo" -cf - --null -T - | tar -xf - -C "$(_tree)"
   cd "$(_tree)/ai"
+  export GOPATH="$srcdir/gopath"
   go mod download -modcacherw
 }
 
@@ -31,6 +32,7 @@ build() {
   local repo; repo=$(_tree)
 
   cd "$repo/ai"
+  export GOPATH="$srcdir/gopath"
   export CGO_CPPFLAGS="${CPPFLAGS-}"
   export CGO_CFLAGS="${CFLAGS-}"
   export CGO_LDFLAGS="${LDFLAGS-}"
