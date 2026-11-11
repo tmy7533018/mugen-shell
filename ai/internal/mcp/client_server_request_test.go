@@ -3,12 +3,13 @@ package mcp
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"runtime"
 	"strconv"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -126,25 +127,93 @@ func TestAServerPingSharingAPendingCallsIDDoesNotAnswerIt(t *testing.T) {
 	}
 }
 
-func TestARejectedReplyToTheServerVouchesForNoCall(t *testing.T) {
-	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusNotFound)
+func TestAFailedReplyToTheServerLeavesTheTransportUp(t *testing.T) {
+	gone := httptest.NewServer(http.NotFoundHandler())
+	goneURL := gone.URL
+	gone.Close()
+	cases := []struct {
+		name    string
+		status  int
+		body    string
+		session string
+		url     string
+	}{
+		{name: "404", status: http.StatusNotFound},
+		{name: "401", status: http.StatusUnauthorized},
+		{name: "400 inside a session", status: http.StatusBadRequest, body: `{"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"Invalid Request"}}`, session: "s1"},
+		{name: "unreachable", url: goneURL},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(tc.status)
+				_, _ = w.Write([]byte(tc.body))
+			}))
+			defer ts.Close()
+			target := ts.URL
+			if tc.url != "" {
+				target = tc.url
+			}
+			tr, err := newHTTPTransport("notes", target)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer tr.close()
+			tr.session = tc.session
+
+			tr.post(context.Background(), []byte(`{"jsonrpc":"2.0","id":1,"result":{}}`))
+			select {
+			case <-tr.broken:
+				t.Fatalf("a failed reply broke the transport (%v), so the next call would redial", tr.failErr)
+			default:
+			}
+			if n := len(tr.queue); n != 0 {
+				t.Errorf("%d frames delivered to the client for a reply that is owed nothing", n)
+			}
+		})
+	}
+}
+
+func TestAServerRequestMidStreamIsAnsweredBeforeTheStreamEnds(t *testing.T) {
+	replied := make(chan struct{})
+	var replyOnce sync.Once
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var msg rpcMessage
+		_ = json.NewDecoder(r.Body).Decode(&msg)
+		if msg.Method == "" {
+			replyOnce.Do(func() { close(replied) })
+			w.WriteHeader(http.StatusAccepted)
+			return
+		}
+		w.Header().Set("Content-Type", "text/event-stream")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte("data: {\"jsonrpc\":\"2.0\",\"id\":\"srv1\",\"method\":\"ping\"}\n\n"))
+		w.(http.Flusher).Flush()
+		select {
+		case <-replied:
+		case <-time.After(2 * time.Second):
+			return
+		case <-r.Context().Done():
+			return
+		}
+		_, _ = w.Write([]byte("data: {\"jsonrpc\":\"2.0\",\"id\":" + string(msg.ID) + ",\"result\":{\"ok\":true}}\n\n"))
 	}))
 	defer ts.Close()
 	tr, err := newHTTPTransport("notes", ts.URL)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer tr.close()
+	c := newClient("notes", tr, false)
+	defer c.Close()
 
-	tr.post(context.Background(), []byte(`{"jsonrpc":"2.0","id":1,"result":{}}`))
-	_, err = recvResult(t, tr)
-	var rejected rejectedError
-	if !errors.As(err, &rejected) {
-		t.Fatalf("err = %v, want the transport broken by the 404", err)
+	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
+	defer cancel()
+	raw, err := c.call(ctx, "tools/call", map[string]any{"name": "slow"})
+	if err != nil {
+		t.Fatalf("call failed: %v; the reply to the server's request waited behind the stream it was asked on", err)
 	}
-	if len(rejected.id) != 0 {
-		t.Errorf("the reply's id %s would mark our pending call with that id as refused", rejected.id)
+	if string(raw) != `{"ok":true}` {
+		t.Errorf("result = %s", raw)
 	}
 }
 
@@ -220,5 +289,30 @@ func TestAReplyToTheServerDoesNotWaitOnAStreamItHoldsOpen(t *testing.T) {
 	case <-posted:
 	case <-time.After(2 * time.Second):
 		t.Fatal("the reply's POST waited on the open stream, holding up the only sending worker")
+	}
+}
+
+func TestClientReportsAResponseItCannotMatch(t *testing.T) {
+	realStderr := os.Stderr
+	r, w, _ := os.Pipe()
+	os.Stderr = w
+	defer func() { os.Stderr = realStderr }()
+	logged := make(chan string, 1)
+	go func() {
+		b, _ := io.ReadAll(r)
+		logged <- string(b)
+	}()
+
+	p := newPipeTransport()
+	c := newClient("notes", p, false)
+	defer c.Close()
+	p.in <- []byte(`{"jsonrpc":"2.0","id":"abc","result":{}}`)
+	p.in <- []byte(`{"jsonrpc":"2.0","id":1,"method":"ping"}`)
+	nextSent(t, p)
+	os.Stderr = realStderr
+	w.Close()
+
+	if out := <-logged; !strings.Contains(out, "mcp[notes]") || !strings.Contains(out, `"abc"`) {
+		t.Errorf("stderr = %q, want a line naming the server and the unmatched id", out)
 	}
 }

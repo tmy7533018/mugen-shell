@@ -105,6 +105,7 @@ func (c *Client) readLoop() {
 		}
 		id, err := strconv.ParseInt(string(msg.ID), 10, 64)
 		if err != nil {
+			fmt.Fprintf(os.Stderr, "mcp[%s]: dropping response with unknown id %.64s\n", c.name, msg.ID)
 			continue
 		}
 		c.mu.Lock()

@@ -33,7 +33,9 @@ type httpTransport struct {
 	session string // Mcp-Session-Id, when the server issues one
 	failErr error
 
-	outbound  chan outMsg
+	outbound chan outMsg
+	// The server may hold the stream the main worker is reading until it gets a reply.
+	replies   chan outMsg
 	queue     chan []byte
 	done      chan struct{}
 	broken    chan struct{}
@@ -55,11 +57,13 @@ func newHTTPTransport(name, rawURL string) (*httpTransport, error) {
 		// Bounds a single hung POST; close() cancels ctx to abort an in-flight SSE read.
 		client:   &http.Client{Timeout: 5 * time.Minute, CheckRedirect: stayOnOrigin},
 		outbound: make(chan outMsg, 32),
+		replies:  make(chan outMsg, 32),
 		queue:    make(chan []byte, 32),
 		done:     make(chan struct{}),
 		broken:   make(chan struct{}),
 	}
-	go t.sendLoop()
+	go t.postLoop(t.outbound)
+	go t.postLoop(t.replies)
 	return t, nil
 }
 
@@ -88,11 +92,15 @@ type outMsg struct {
 	data []byte
 }
 
-// send enqueues a message for the worker; it never blocks on the network.
+// send enqueues a message for a worker; it never blocks on the network.
 func (t *httpTransport) send(ctx context.Context, data []byte) error {
 	msg := outMsg{ctx, append([]byte(nil), data...)}
+	worker := t.outbound
+	if isReplyFrame(data) {
+		worker = t.replies
+	}
 	select {
-	case t.outbound <- msg:
+	case worker <- msg:
 		return nil
 	case <-ctx.Done():
 		return ctx.Err()
@@ -101,10 +109,17 @@ func (t *httpTransport) send(ctx context.Context, data []byte) error {
 	}
 }
 
-func (t *httpTransport) sendLoop() {
+func isReplyFrame(data []byte) bool {
+	var probe struct {
+		Method string `json:"method"`
+	}
+	return json.Unmarshal(data, &probe) == nil && probe.Method == ""
+}
+
+func (t *httpTransport) postLoop(work <-chan outMsg) {
 	for {
 		select {
-		case msg := <-t.outbound:
+		case msg := <-work:
 			// The caller already gave up; posting now would only be a stale side effect.
 			if msg.ctx.Err() != nil {
 				continue
@@ -155,6 +170,10 @@ func (t *httpTransport) post(callCtx context.Context, data []byte) {
 		if callCtx.Err() != nil {
 			return
 		}
+		if isReply {
+			t.logf("http transport: reply not delivered: %v", withoutURL(err))
+			return
+		}
 		t.fail(fmt.Errorf("http transport: %w", withoutURL(err)))
 		return
 	}
@@ -175,7 +194,8 @@ func (t *httpTransport) post(callCtx context.Context, data []byte) {
 		text := fmt.Sprintf("http transport: server returned status %d: %s", resp.StatusCode, truncateRunes(redacted, errorBodyMax))
 		// A rejected session cannot be re-initialized in place; python-sdk < 1.26 and the TS SDK's example server answer one with 400, not the spec's 404.
 		staleSession := resp.StatusCode == http.StatusBadRequest && sentSession != "" && !rejectsOnlyThisMessage(body)
-		if resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusUnauthorized || staleSession {
+		// The next call meets a real session loss itself; a server that only mishandles replies must not cost a redial per ping.
+		if !isReply && (resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusUnauthorized || staleSession) {
 			t.fail(rejectedError{id: probe.ID, text: text})
 			return
 		}
@@ -363,7 +383,7 @@ func (t *httpTransport) deliver(msg []byte) {
 // Without a synthesized error, a failed POST leaves the caller hanging until its context expires.
 func (t *httpTransport) deliverError(id json.RawMessage, hasID bool, text string) {
 	if !hasID {
-		fmt.Fprintf(os.Stderr, "mcp[%s]: %s\n", t.name, text)
+		t.logf("%s", text)
 		return
 	}
 	out, err := json.Marshal(map[string]any{
@@ -375,6 +395,10 @@ func (t *httpTransport) deliverError(id json.RawMessage, hasID bool, text string
 		return
 	}
 	t.deliver(out)
+}
+
+func (t *httpTransport) logf(format string, args ...any) {
+	fmt.Fprintf(os.Stderr, "mcp[%s]: "+format+"\n", append([]any{t.name}, args...)...)
 }
 
 // Only a dropped connection makes Closed() report the break that Manager.Call re-dials on.
