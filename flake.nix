@@ -335,7 +335,7 @@
               let
                 share = pkgs.runCommand "fake-share" { } ''
                   mkdir -p $out/hypr $out/matugen $out/cava $out/kitty $out/fastfetch $out/gtk $out/qml
-                  touch $out/starship.toml $out/gtk/gtk.css $out/qml/shell.qml
+                  touch $out/starship.toml $out/gtk/gtk.css $out/gtk/colors.css $out/qml/shell.qml
                 '';
               in
               pkgs.runCommand "check-qml-link" { } ''

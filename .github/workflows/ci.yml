@@ -121,6 +121,7 @@ jobs:
           check 'mugen-shell-*.pkg.tar.zst' 'usr/share/mugen-shell/fastfetch/config.jsonc'
           check 'mugen-shell-*.pkg.tar.zst' 'usr/share/mugen-shell/starship.toml'
           check 'mugen-shell-*.pkg.tar.zst' 'usr/share/mugen-shell/gtk/gtk.css'
+          check 'mugen-shell-*.pkg.tar.zst' 'usr/share/mugen-shell/gtk/colors.css'
           check 'mugen-shell-*.pkg.tar.zst' 'usr/share/mugen-shell/zsh/mugen-shell.zshrc'
           check 'mugen-shell-*.pkg.tar.zst' 'usr/share/wayland-sessions/mugen-shell.desktop'
           check 'mugen-shell-*.pkg.tar.zst' 'etc/pam.d/mugen-lock'

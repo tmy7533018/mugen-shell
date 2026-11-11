@@ -322,6 +322,7 @@ in
           cp -r ${./../system/fastfetch} $out/fastfetch
           cp ${./../system/starship.toml} $out/starship.toml
           cp ${./../system/gtk/gtk.css}   $out/gtk/gtk.css
+          cp ${./../system/gtk/colors.css} $out/gtk/colors.css
         '';
       in
       lib.hm.dag.entryAfter [ "writeBoundary" ] ''

@@ -127,6 +127,7 @@ package_mugen-shell() {
   done
   install -Dm644 system/starship.toml "$pkgdir/usr/share/mugen-shell/starship.toml"
   install -Dm644 system/gtk/gtk.css "$pkgdir/usr/share/mugen-shell/gtk/gtk.css"
+  install -Dm644 system/gtk/colors.css "$pkgdir/usr/share/mugen-shell/gtk/colors.css"
   install -Dm644 .zshrc "$pkgdir/usr/share/mugen-shell/zsh/mugen-shell.zshrc"
 
   install -Dm755 system/bin/mugen-shell-sync "$pkgdir/usr/bin/mugen-shell-sync"

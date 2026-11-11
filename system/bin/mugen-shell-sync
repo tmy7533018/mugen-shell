@@ -94,6 +94,9 @@ install_file "$SHARE/starship.toml" "$CONFIG/starship.toml"
 # matugen writes colors.css into both; nothing reads it without this import.
 install_file "$SHARE/gtk/gtk.css"   "$CONFIG/gtk-3.0/gtk.css"
 install_file "$SHARE/gtk/gtk.css"   "$CONFIG/gtk-4.0/gtk.css"
+# The import fails loudly until the first wallpaper change, so seed an empty palette for matugen to replace.
+install_file "$SHARE/gtk/colors.css" "$CONFIG/gtk-3.0/colors.css"
+install_file "$SHARE/gtk/colors.css" "$CONFIG/gtk-4.0/colors.css"
 
 rewrite_paths() {
   local script="$1" f real; shift
