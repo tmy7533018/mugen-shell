@@ -66,8 +66,8 @@ setopt pushd_ignore_dups
 setopt pushdminus
 
 # Completion.
-autoload -Uz compinit
-compinit
+# NixOS's /etc/zshrc and home-manager's programs.zsh run compinit before this file is sourced.
+(( ${+functions[compdef]} )) || { autoload -Uz compinit; compinit; }
 zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'       # Case insensitive tab completion
 zstyle ':completion:*' rehash true                              # automatically find new executables in path 
 zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"         # Colored completion (different colors for dirs/files/etc)
