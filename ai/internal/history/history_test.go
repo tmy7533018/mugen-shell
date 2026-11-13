@@ -42,6 +42,49 @@ func TestTruncateKeepsUserLeading(t *testing.T) {
 	}
 }
 
+func TestTruncateKeepsOversizedLastExchange(t *testing.T) {
+	big := strings.Repeat("word ", 200)
+	toolTurn := []provider.Message{
+		{Role: "user", Content: "fetch it"},
+		{Role: "assistant", ToolCalls: []provider.ToolCall{{ID: "c1", Name: "mcp__web__fetch"}}},
+		{Role: "tool", Content: big, ToolCallID: "c1", ToolName: "mcp__web__fetch"},
+		{Role: "assistant", Content: "here it is"},
+	}
+	older := []provider.Message{
+		{Role: "user", Content: "old question"},
+		{Role: "assistant", Content: "old answer"},
+	}
+	cases := []struct {
+		name string
+		msgs []provider.Message
+		want []provider.Message
+	}{
+		{"after the reply", append(append([]provider.Message{}, older...), toolTurn...), toolTurn},
+		{
+			"with the follow-up queued",
+			append(append(append([]provider.Message{}, older...), toolTurn...), provider.Message{Role: "user", Content: "shorter please"}),
+			append(append([]provider.Message{}, toolTurn...), provider.Message{Role: "user", Content: "shorter please"}),
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			h := &History{maxTokens: 20}
+			h.messages = c.msgs
+			h.truncateLocked()
+			if !reflect.DeepEqual(h.messages, c.want) {
+				t.Fatalf("kept %d messages starting with %q, want the last exchange (%d)", len(h.messages), firstContent(h.messages), len(c.want))
+			}
+		})
+	}
+}
+
+func firstContent(msgs []provider.Message) string {
+	if len(msgs) == 0 {
+		return ""
+	}
+	return msgs[0].Content
+}
+
 func TestTruncateNoTokenCapLeavesUserLead(t *testing.T) {
 	h := &History{maxTokens: 0}
 	h.messages = []provider.Message{

@@ -51,8 +51,8 @@ type Context struct {
 // History prunes conversations idle longer than RetainDays at startup; 0 keeps everything.
 type History struct {
 	RetainDays int `toml:"retain_days" json:"retain_days"`
-	// MaxContextTokens caps the history's estimated tokens per turn (oldest drop first),
-	// leaving room for tools, system prompt and the reply. 0 disables the cap.
+	// MaxContextTokens caps the history's estimated tokens per turn (oldest drop first, the last
+	// answered exchange never), leaving room for tools, system prompt and the reply. 0 disables the cap.
 	MaxContextTokens int `toml:"max_context_tokens" json:"max_context_tokens"`
 }
 

@@ -84,7 +84,8 @@
 #   retain_days = 30
 #   # Cap the estimated token footprint of the history sent per turn
 #   # (oldest messages drop first), leaving context-window room for tools
-#   # and the system prompt. 0 disables the token cap. Default: 8000.
+#   # and the system prompt. The latest answered exchange always stays, even
+#   # past the cap. 0 disables the token cap. Default: 8000.
 #   max_context_tokens = 8000
 
 # [context]

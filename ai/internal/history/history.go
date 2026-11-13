@@ -425,17 +425,17 @@ func (h *History) DeleteAll() error {
 
 // Every stage drops from the front, so the window sent to the model is a suffix.
 func dropCount(msgs []provider.Message, max, maxTokens int) int {
+	keep := lastAnsweredTurn(msgs)
 	drop := 0
 	if max > 0 && len(msgs) > max {
-		drop = len(msgs) - max
+		drop = min(len(msgs)-max, keep)
 	}
 	if maxTokens > 0 {
 		total := 0
 		for i := drop; i < len(msgs); i++ {
 			total += messageTokens(msgs[i])
 		}
-		// Keep the trailing exchange so a single oversized message can't empty the conversation.
-		for total > maxTokens && drop < len(msgs)-2 {
+		for total > maxTokens && drop < keep {
 			total -= messageTokens(msgs[drop])
 			drop++
 		}
@@ -445,6 +445,27 @@ func dropCount(msgs []provider.Message, max, maxTokens int) int {
 		drop++
 	}
 	return drop
+}
+
+// The latest exchange that got a reply always stays, however large, so a follow-up can still refer to it.
+func lastAnsweredTurn(msgs []provider.Message) int {
+	answered := false
+	for i := len(msgs) - 1; i >= 0; i-- {
+		switch msgs[i].Role {
+		case "assistant":
+			answered = true
+		case "user":
+			if answered {
+				return i
+			}
+		}
+	}
+	for i := len(msgs) - 1; i >= 0; i-- {
+		if msgs[i].Role == "user" {
+			return i
+		}
+	}
+	return len(msgs)
 }
 
 // ContextDropped counts the stored messages that fall outside that window.
