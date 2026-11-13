@@ -20,10 +20,13 @@ systemctl --user import-environment XDG_CONFIG_HOME XDG_CACHE_HOME XDG_STATE_HOM
 stamps="${XDG_STATE_HOME:-$HOME/.local/state}/mugen-shell/enabled"
 mkdir -p "$stamps"
 enable_once() {
-  local unit=$1; shift
-  if [[ -f "/usr/lib/systemd/user/$unit" && ! -e "$stamps/$unit" ]]; then
-    systemctl --user enable "$@" "$unit" > /dev/null 2>&1 || true
+  local unit=$1 now=${2:-}
+  # A failed enable leaves no stamp so the next login retries; a failed start still counts as enabled.
+  if [[ -f "/usr/lib/systemd/user/$unit" && ! -e "$stamps/$unit" ]] && systemctl --user enable "$unit" > /dev/null 2>&1; then
     touch "$stamps/$unit"
+    if [[ "$now" == --now ]]; then
+      systemctl --user start "$unit" > /dev/null 2>&1 || true
+    fi
   fi
 }
 # The session units wait for Hyprland to raise the session target: started here, the bar has no display yet.
