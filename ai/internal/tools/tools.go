@@ -256,7 +256,7 @@ func (r *Registry) Call(ctx context.Context, name string, args map[string]any) (
 			if !ok {
 				return "", fmt.Errorf("missing argument %q for tool %s", key, name)
 			}
-			posArgs = append(posArgs, fmt.Sprint(v))
+			posArgs = append(posArgs, argString(v))
 		}
 		// Quickshell filters `qs ipc` by display, which this headless service lacks; --pid bypasses it.
 		if pid := r.resolveQsPID(ctx); pid > 0 {
@@ -282,6 +282,14 @@ func (r *Registry) Call(ctx context.Context, name string, args map[string]any) (
 	return out, callErr
 }
 
+// JSON numbers decode as float64, and fmt prints those of 1e6 and up in exponent form.
+func argString(v any) string {
+	if f, ok := v.(float64); ok {
+		return strconv.FormatFloat(f, 'f', -1, 64)
+	}
+	return fmt.Sprint(v)
+}
+
 var placeholderRe = regexp.MustCompile(`\{\{(\w+)\}\}`)
 
 // Substituted values are never re-scanned, so an argument containing "{{...}}" stays literal.
@@ -295,7 +303,7 @@ func expandTemplate(tmpl []string, args map[string]any) ([]string, error) {
 				return selfPath()
 			}
 			if v, ok := args[key]; ok {
-				return fmt.Sprint(v)
+				return argString(v)
 			}
 			unresolved = key
 			return m

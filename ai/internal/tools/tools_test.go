@@ -43,6 +43,12 @@ func TestExpandTemplate(t *testing.T) {
 			want: []string{"cli", "--id=42"},
 		},
 		{
+			name: "decoded JSON number of a million or more",
+			tmpl: []string{"cli", "{{seconds}}", "{{ratio}}"},
+			args: map[string]any{"seconds": float64(1209600), "ratio": 0.5},
+			want: []string{"cli", "1209600", "0.5"},
+		},
+		{
 			name: "flag-like value stays literal in joined form",
 			tmpl: []string{"cli", "--title={{title}}"},
 			args: map[string]any{"title": "--delete-all"},
@@ -184,6 +190,17 @@ func TestCallIPCDispatch(t *testing.T) {
 		t.Fatalf("dispatched %q, want qs", fr.name)
 	}
 	want := []string{"-c", "mugen-shell", "ipc", "call", "audio", "set_volume", "30"}
+	if !reflect.DeepEqual(fr.args, want) {
+		t.Fatalf("args = %v, want %v", fr.args, want)
+	}
+}
+
+func TestCallIPCDispatchLargeNumber(t *testing.T) {
+	r, fr, _ := newTestRegistry(t, nil, nil)
+	if _, err := r.Call(context.Background(), "timer_start", map[string]any{"seconds": float64(1209600)}); err != nil {
+		t.Fatalf("Call: %v", err)
+	}
+	want := []string{"-c", "mugen-shell", "ipc", "call", "timer", "start", "1209600"}
 	if !reflect.DeepEqual(fr.args, want) {
 		t.Fatalf("args = %v, want %v", fr.args, want)
 	}
