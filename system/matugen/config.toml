@@ -16,12 +16,12 @@ output_path = '~/.config/gtk-4.0/colors.css'
 [templates.kitty]
 input_path  = '~/.config/matugen/templates/kitty-colors.conf'
 output_path = '~/.config/kitty/colors.conf'
-post_hook   = "kill -SIGUSR1 $(pidof kitty)"
+post_hook   = "pidof kitty | xargs -r kill -USR1"
 
 [templates.cava]
 input_path  = '~/.config/matugen/templates/matugen-cava'
 output_path = '~/.config/cava/themes/colors.conf'
-post_hook   = "pkill -USR1 cava"
+post_hook   = "pkill -USR1 cava || true"
 
 # Dark ramp always: the shell's light mode is clear glass with white text, which a light accent muddies.
 [templates.quickshell-json]
