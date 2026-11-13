@@ -97,8 +97,6 @@ FocusScope {
         streaming = false
         // The backend reads the disconnect as a denial, so the strip goes too.
         pendingConfirm = null
-        // The backend drops the conversation an unanswered first turn opened, and a stopped stream never hears so.
-        if (sentToNewConv && !replyStarted) currentConvId = 0
     }
 
     function finishStream(exitCode) {
@@ -111,6 +109,8 @@ FocusScope {
                 ? "[connection failed]"
                 : responseDisplay + " [connection failed]"
         }
+        // The backend drops the conversation an unanswered first turn opened, and a stopped stream never hears so.
+        if (stopRequested && sentToNewConv && !replyStarted) currentConvId = 0
         stopRequested = false
         // Parked in the input field so it can be scrolled / copied.
         if (responseDisplay.length > 0) {
