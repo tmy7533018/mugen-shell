@@ -483,12 +483,12 @@ Item {
 
     Timer {
         id: eventsReconnectTimer
-        interval: 2000
+        interval: root.healthChecked && !root.aiAvailable ? 10000 : 2000
         repeat: false
         onTriggered: {
             eventsSubscriber.running = true
             // The stream drops when the backend restarts, which can change its default model and model list.
-            if (!healthProcess.running) healthProcess.running = true
+            if (!healthProcess.running && !healthRetry.running) healthProcess.running = true
         }
     }
 
