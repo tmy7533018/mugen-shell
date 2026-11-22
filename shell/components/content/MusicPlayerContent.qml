@@ -122,7 +122,7 @@ Item {
         z: 3
 
         opacity: 0
-        visible: true
+        visible: opacity > 0.01
         
         states: [
             State {
