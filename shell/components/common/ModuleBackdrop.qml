@@ -66,9 +66,12 @@ Item {
         paused: clock.running && !Theme.Motion.ambient
         loops: Animation.Infinite
         from: 0
-        to: 3600
-        duration: 3600000
+        to: root.clockSpan
+        duration: root.clockSpan * 1000
     }
+    readonly property int clockSpan: 20 * 86400
+
+    readonly property real auroraFragPhaseLoop: 200 * Math.PI
 
     ShaderEffect {
         anchors.fill: parent
@@ -82,7 +85,7 @@ Item {
         property color colorB: root.colorB
         property color colorC: root.colorC
         property color colorD: root.colorD
-        property real time: root.time
+        property real time: root.speed > 0 ? (root.time * root.speed) % root.auroraFragPhaseLoop / root.speed : 0
         property real speed: root.speed
         property real spread: root.spread
         property real strength: root.strength

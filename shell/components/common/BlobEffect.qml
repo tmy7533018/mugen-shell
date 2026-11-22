@@ -25,9 +25,10 @@ Item {
         paused: clock.running && root.ambient && !Theme.Motion.ambient
         loops: Animation.Infinite
         from: 0
-        to: 3600
-        duration: 3600000
+        to: root.clockSpan
+        duration: root.clockSpan * 1000
     }
+    readonly property int clockSpan: 20 * 86400
 
     Repeater {
         model: root.layers
@@ -41,7 +42,8 @@ Item {
             readonly property real ampPx: root.waveAmplitude + index * 3.0
 
             property color blobColor: root.blobColor
-            property real time: root.time
+            readonly property real blobFragPhaseLoop: 20 * Math.PI
+            property real time: speed > 0 ? (root.time * speed) % blobFragPhaseLoop / speed : 0
             // Floor is proportional so blobs under ~34px don't overflow.
             property real baseRadius: sizePx > 0 ? Math.max(sizePx * 0.25, sizePx / 2 - ampPx * 2) / sizePx : 0.25
             property real amplitude: sizePx > 0 ? ampPx / sizePx : 0.02
