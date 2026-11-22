@@ -45,6 +45,17 @@ Item {
     }
 
     function apply() {
+        if (section >= 0 && local >= count(section)) {
+            if (count(section) > 0) {
+                local = count(section) - 1
+            } else if (total() > 0) {
+                setVirtual(Math.min(virtualIndex(), total() - 1))
+                return
+            } else {
+                section = -1
+                local = -1
+            }
+        }
         favGrid.currentIndex = section === 0 ? local : -1
         groupGrid.currentIndex = section === 1 ? local : -1
         allGrid.currentIndex = section === 2 ? local : -1

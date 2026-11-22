@@ -78,7 +78,10 @@ GridView {
             event.accepted = true
         } else if (event.key === Qt.Key_Down || event.key === Qt.Key_J) {
             let colsPerRow = Math.floor(grid.width / grid.cellWidth)
-            if (colsPerRow > 0 && grid.currentIndex < grid.count - colsPerRow) {
+            if (grid.currentIndex < 0 && grid.count > 0) {
+                grid.currentIndex = 0
+                grid.positionViewAtIndex(grid.currentIndex, GridView.Visible)
+            } else if (colsPerRow > 0 && grid.currentIndex < grid.count - colsPerRow) {
                 grid.currentIndex += colsPerRow
                 grid.positionViewAtIndex(grid.currentIndex, GridView.Visible)
             }
