@@ -124,8 +124,13 @@ QtObject {
     }
     
     property Process saveThemeModeProcess: Process {
+        id: themeModeWriter
         command: []
         running: false
+        property bool failed: false
+
+        stderr: SplitParser { onRead: data => console.warn("Colors: saving", palette.themeModeFile, "failed:", data) }
+        onExited: exitCode => themeModeWriter.failed = exitCode !== 0
 
         onRunningChanged: {
             if (running) return
@@ -134,7 +139,7 @@ QtObject {
                 palette._writeThemeMode()
                 return
             }
-            palette._propagateThemeMode()
+            if (!themeModeWriter.failed) palette._propagateThemeMode()
         }
     }
 

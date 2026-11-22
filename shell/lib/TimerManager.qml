@@ -178,7 +178,7 @@ QtObject {
         command: []
         running: false
         stdout: SplitParser { onRead: data => {} }
-        stderr: SplitParser { onRead: data => {} }
+        stderr: SplitParser { onRead: data => console.warn("TimerManager: saving", timerManager.stateFile, "failed:", data) }
     }
 
     Component.onCompleted: loadState()
