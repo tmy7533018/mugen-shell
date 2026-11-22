@@ -35,8 +35,8 @@ QtObject {
     }
 
     function refresh() {
-        if (!detectProcess.running) {
-            detectProcess.running = true
+        if (!readProcess.running) {
+            readProcess.running = true
         }
     }
 
@@ -48,48 +48,52 @@ QtObject {
         onTriggered: batteryManager.refresh()
     }
 
-    property Process detectProcess: Process {
-        command: ["bash", "-c", "for d in /sys/class/power_supply/BAT*; do [ -d \"$d\" ] && echo \"$d\" && exit 0; done; echo ''"]
-        running: false
-        property string output: ""
+    readonly property var statePriority: ["Discharging", "Charging", "Not charging", "Full"]
 
-        stdout: SplitParser {
-            onRead: data => { detectProcess.output += data }
+    function _applyPacks(rows) {
+        if (rows.length === 0) {
+            present = false
+            warnedAt = 0
+            return
         }
-
-        onExited: () => {
-            const path = detectProcess.output.trim()
-            detectProcess.output = ""
-            if (path.length === 0) {
-                batteryManager.present = false
-                batteryManager.warnedAt = 0
-                return
-            }
-            batteryManager.present = true
-            readProcess.command = ["bash", "-c",
-                "cat \"" + path + "/capacity\" \"" + path + "/status\" 2>/dev/null"]
-            readProcess.running = true
-        }
+        present = true
+        const sumOf = key => rows.reduce((acc, r) => acc + r[key], 0)
+        const weighable = key => rows.every(r => r[key + "Full"] > 0 && !isNaN(r[key + "Now"]))
+        let pct = NaN
+        if (rows.length === 1) pct = rows[0].capacity
+        else if (weighable("energy")) pct = Math.round(100 * sumOf("energyNow") / sumOf("energyFull"))
+        else if (weighable("charge")) pct = Math.round(100 * sumOf("chargeNow") / sumOf("chargeFull"))
+        else pct = Math.round(rows.reduce((acc, r) => acc + r.capacity, 0) / rows.length)
+        if (!isNaN(pct)) percentage = pct
+        const states = rows.map(r => r.status)
+        state = statePriority.find(s => states.includes(s)) || states[0] || "Unknown"
+        _applyWarnings()
     }
 
     property Process readProcess: Process {
-        command: []
+        command: ["bash", "-c",
+            "for d in /sys/class/power_supply/BAT*; do [ -d \"$d\" ] || continue; r=(); " +
+            "for f in capacity status energy_now energy_full charge_now charge_full; do r+=(\"$(cat \"$d/$f\" 2>/dev/null)\"); done; " +
+            "(IFS=$'\\t'; echo \"${r[*]}\"); done"]
         running: false
-        property string output: ""
+        property var rows: []
 
         stdout: SplitParser {
-            onRead: data => { readProcess.output += data + "\n" }
+            onRead: data => {
+                const f = data.split("\t")
+                if (f.length < 6) return
+                readProcess.rows.push({
+                    capacity: parseInt(f[0]), status: f[1].trim(),
+                    energyNow: parseInt(f[2]), energyFull: parseInt(f[3]),
+                    chargeNow: parseInt(f[4]), chargeFull: parseInt(f[5])
+                })
+            }
         }
 
         onExited: () => {
-            const lines = readProcess.output.trim().split("\n")
-            readProcess.output = ""
-            if (lines.length >= 2) {
-                const pct = parseInt(lines[0])
-                if (!isNaN(pct)) batteryManager.percentage = pct
-                batteryManager.state = lines[1].trim()
-            }
-            batteryManager._applyWarnings()
+            const rows = readProcess.rows
+            readProcess.rows = []
+            batteryManager._applyPacks(rows)
         }
     }
 
