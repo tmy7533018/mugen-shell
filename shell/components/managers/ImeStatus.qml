@@ -79,7 +79,7 @@ QtObject {
         } else if (imName.includes("keyboard-us") || imName.includes("us")) {
             newText = "US"
         } else {
-            newText = imName.substring(0, 2).toUpperCase()
+            newText = imName.replace(/^keyboard-/, "").substring(0, 2).toUpperCase()
         }
         
         if (newText !== root.displayText) {
