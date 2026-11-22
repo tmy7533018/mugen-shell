@@ -12,6 +12,8 @@ Rectangle {
     required property var modeManager
     required property var settingsManager
 
+    property string restartError: ""
+
     readonly property var screenOptions: {
         let opts = [{ label: "Auto (first)", value: "" }]
         for (let i = 0; i < Quickshell.screens.length; i++) {
@@ -123,8 +125,12 @@ Rectangle {
 
             Text {
                 Layout.fillWidth: true
-                text: "A monitor change only takes effect once the shell restarts."
-                color: section.theme ? section.theme.textFaint : Qt.rgba(0.62, 0.62, 0.72, 0.55)
+                text: section.restartError !== "" ? "Restart failed: " + section.restartError
+                    : "A monitor change only takes effect once the shell restarts."
+                textFormat: Text.PlainText
+                color: section.restartError !== ""
+                    ? (section.theme ? section.theme.danger : Qt.rgba(0.95, 0.55, 0.65, 1.0))
+                    : (section.theme ? section.theme.textFaint : Qt.rgba(0.62, 0.62, 0.72, 0.55))
                 font.pixelSize: 10
                 font.family: "M PLUS 2"
                 font.letterSpacing: 0.3
@@ -133,7 +139,7 @@ Rectangle {
 
             Common.ActionButton {
                 theme: section.theme
-                label: "Restart shell"
+                label: restartShellProcess.running ? "Restarting…" : "Restart shell"
                 buttonWidth: 104
                 onClicked: {
                     section.restartYuraWindow()
@@ -148,5 +154,14 @@ Rectangle {
         id: restartShellProcess
         running: false
         command: ["sh", "-c", "systemctl --user reset-failed mugen-shell.service; if systemctl --user is-enabled --quiet mugen-shell.service; then systemctl --user restart mugen-shell.service; else systemctl --user try-restart mugen-shell.service; fi"]
+        property string lastError: ""
+        onRunningChanged: if (running) { lastError = ""; section.restartError = "" }
+        stderr: SplitParser { onRead: data => { if (data.trim() !== "") restartShellProcess.lastError = data.trim() } }
+        onExited: (exitCode) => {
+            if (exitCode === 0) return
+            const reason = restartShellProcess.lastError || "exit " + exitCode
+            console.warn("DisplayMonitorSection: restarting mugen-shell.service failed:", reason)
+            section.restartError = reason
+        }
     }
 }
