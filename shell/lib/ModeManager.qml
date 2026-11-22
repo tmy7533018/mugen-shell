@@ -117,18 +117,25 @@ QtObject {
     property string ipcFile: Paths.runtimeDir === "" ? "" : Paths.runtimeDir + "/mugen-shell-ipc"
     // scripts/mugen-shell-ipc.sh appends here; that is how keybinds reach this manager.
     property FileView ipcWatcher: FileView {
+        id: ipcFileView
         path: manager.ipcFile
         watchChanges: true
         printErrors: false
 
+        property bool startupDrained: false
+
         onFileChanged: ipcWatcher.reload()
+        onLoadFailed: ipcFileView.startupDrained = true
 
         // reload() is asynchronous: text() right after it still returns the previous contents.
         onLoaded: {
             const queued = String(ipcWatcher.text()).trim()
+            const stale = !ipcFileView.startupDrained
+            ipcFileView.startupDrained = true
             if (queued === "") return
             // Cleared before dispatching so the resulting write finds nothing left to replay.
             ipcWatcher.setText("")
+            if (stale) return
             for (const line of queued.split("\n")) {
                 const command = line.trim()
                 if (command) manager.handleIpcCommand(command)
@@ -183,17 +190,6 @@ QtObject {
                 safeSwitch(cmd)
                 break
         }
-    }
-    
-    Component.onDestruction: {
-        Qt.createQmlObject(`
-            import QtQuick
-            import Quickshell.Io
-            Process {
-                command: ["rm", "-f", ${JSON.stringify(manager.ipcFile)}]
-                running: true
-            }
-        `, manager)
     }
     
 }
