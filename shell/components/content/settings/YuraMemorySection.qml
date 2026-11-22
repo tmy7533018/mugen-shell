@@ -38,8 +38,8 @@ Rectangle {
         return memories.length + (memories.length === 1 ? " memory" : " memories")
     }
 
+    // Quickshell re-runs a busy Process once it exits, so a list already in flight is followed by a fresh one.
     function refresh() {
-        if (listProcess.running) return
         listProcess.running = true
     }
 
