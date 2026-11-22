@@ -620,3 +620,49 @@ func TestHTTPTransportRedactsASecretAcrossTheErrorBodyCut(t *testing.T) {
 		t.Errorf("secret fragment survived the cut: %.100s", got)
 	}
 }
+
+func TestHTTPTransportSynthesizesErrorWhenA2xxCarriesNoResponse(t *testing.T) {
+	tests := []struct {
+		name    string
+		status  int
+		ctype   string
+		payload string
+	}{
+		{name: "204", status: http.StatusNoContent},
+		{name: "200 empty", status: http.StatusOK, ctype: "application/json"},
+		{name: "200 empty object", status: http.StatusOK, ctype: "application/json", payload: "{}"},
+		{name: "SSE ends on a notification", status: http.StatusOK, ctype: "text/event-stream",
+			payload: "data: {\"jsonrpc\":\"2.0\",\"method\":\"notifications/progress\"}\n\n"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if tc.ctype != "" {
+					w.Header().Set("Content-Type", tc.ctype)
+				}
+				w.WriteHeader(tc.status)
+				w.Write([]byte(tc.payload))
+			}))
+			defer ts.Close()
+
+			tr, err := newHTTPTransport("test", ts.URL)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer tr.close()
+
+			if err := tr.send(context.Background(), []byte(`{"jsonrpc":"2.0","id":4,"method":"tools/list"}`)); err != nil {
+				t.Fatal(err)
+			}
+			for {
+				got := recvWithTimeout(t, tr)
+				if isResponseTo(got, json.RawMessage("4")) {
+					if !strings.Contains(string(got), `"error"`) {
+						t.Errorf("expected a synthesized JSON-RPC error, got: %s", got)
+					}
+					return
+				}
+			}
+		})
+	}
+}

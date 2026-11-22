@@ -227,8 +227,12 @@ func (t *httpTransport) post(callCtx context.Context, data []byte) {
 		t.deliverError(probe.ID, hasID, fmt.Sprintf("http transport: response exceeds %d bytes", recvCap))
 		return
 	}
-	if b := bytes.TrimSpace(body); len(b) > 0 {
+	b := bytes.TrimSpace(body)
+	if len(b) > 0 {
 		t.deliver(b)
+	}
+	if hasID && !isResponseTo(b, probe.ID) {
+		t.deliverError(probe.ID, hasID, fmt.Sprintf("http transport: server answered %d without a response to this request", resp.StatusCode))
 	}
 }
 
@@ -361,6 +365,9 @@ func (t *httpTransport) pumpSSE(r io.Reader, id json.RawMessage, hasID bool) {
 	}
 	if len(data) > 0 {
 		t.deliver(data)
+	}
+	if hasID && !isResponseTo(data, id) {
+		t.deliverError(id, hasID, "http transport: SSE stream ended without a response to this request")
 	}
 }
 
