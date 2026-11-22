@@ -72,6 +72,7 @@ QtObject {
         for (const dataDir of dataDirs) {
             paths.push(dataDir + "/pixmaps/" + baseName + ".svg")
             paths.push(dataDir + "/pixmaps/" + baseName + ".png")
+            paths.push(dataDir + "/pixmaps/" + baseName + ".xpm")
         }
 
         return paths
