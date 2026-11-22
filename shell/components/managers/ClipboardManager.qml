@@ -208,8 +208,7 @@ QtObject {
         }
         
         stderr: SplitParser {
-            onRead: data => {
-            }
+            onRead: data => console.warn("clipboard: " + data)
         }
     }
     
