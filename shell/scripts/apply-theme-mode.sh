@@ -106,10 +106,16 @@ run_matugen() {
 mkdir -p "$WALLP_DIR"
 exec 9>"$LOCK"
 # change-wallpaper.sh holds this for a whole transition, so wait rather than bail.
-flock -w 5 9 || exit 0
+if ! flock -w 15 9; then
+  notify_failure "Another wallpaper or theme change is still running, so app colours did not follow $MODE mode"
+  exit 1
+fi
 
 SRC="$(matugen_source)"
-[[ -n "$SRC" ]] || exit 0
+if [[ -z "$SRC" ]]; then
+  [[ ! -s "$CURRENT_WALLPAPER_FILE" ]] || notify_failure "The current wallpaper could not be read, so app colours did not follow $MODE mode"
+  exit 0
+fi
 
 if ! matugen_log="$(run_matugen "$SRC")"; then
   printf '%s\n' "$matugen_log" | tail -n 20 >&2

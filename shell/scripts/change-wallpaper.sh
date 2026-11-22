@@ -332,6 +332,7 @@ if is_image "$WALLPAPER_ABS"; then
       echo "$matugen_output" >> "$DEBUG_LOG"
       echo "matugen failed with exit code $matugen_rc"
       debug_log "matugen: FAILED"
+      notify_failure "matugen failed, so app colours did not follow ${WALLPAPER_ABS##*/}"
     fi
   fi
 
@@ -380,6 +381,7 @@ elif is_video "$WALLPAPER_ABS"; then
       echo "$matugen_output" >> "$DEBUG_LOG"
       echo "matugen failed with exit code $matugen_rc"
       debug_log "matugen: FAILED"
+      notify_failure "matugen failed, so app colours did not follow ${WALLPAPER_ABS##*/}"
     fi
   fi
 
