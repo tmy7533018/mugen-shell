@@ -145,7 +145,11 @@ Item {
             }
 
             if (event.key === Qt.Key_Tab) {
-                root.showAvailableDevices = !root.showAvailableDevices
+                if (root.bluetoothManager.isPowered) {
+                    root.showAvailableDevices = !root.showAvailableDevices
+                    if (root.showAvailableDevices && root.bluetoothManager.availableDevices.length === 0 && !root.bluetoothManager.isScanning)
+                        root.bluetoothManager.startScan()
+                }
                 event.accepted = true
                 return
             }
@@ -187,7 +191,7 @@ Item {
                     }
                 } else {
                     let dev = bluetoothManager.pairedDevices[idx]
-                    if (dev && (!root.bluetoothManager.isConnecting || root.connectingDeviceIndex === idx || dev.connected)) {
+                    if (dev && (!root.bluetoothManager.isConnecting || dev.connected)) {
                         if (!dev.connected) root.connectingDeviceIndex = idx
                         bluetoothManager.toggleDeviceConnection(dev.address, dev.name, dev.connected)
                     }

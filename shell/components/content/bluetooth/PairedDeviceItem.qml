@@ -20,6 +20,8 @@ Rectangle {
     readonly property bool showsConnectionError: deviceItem.bluetoothManager.connectionError !== "" && deviceItem.bluetoothManager.connectionAddress === deviceItem.modelData.address
 
     readonly property bool isHighlighted: deviceMouseArea.containsMouse || deviceItem.ListView.isCurrentItem
+    readonly property bool connectingThis: deviceItem.bluetoothManager.isConnecting && deviceItem.connectingDeviceIndex === deviceItem.index
+    readonly property bool connectButtonLit: connectButtonArea.enabled || connectingThis
 
     height: 60
     color: deviceItem.isHighlighted
@@ -109,7 +111,7 @@ Rectangle {
             height: 28
             radius: height / 2
             color: {
-                if (!connectButtonArea.enabled) {
+                if (!deviceItem.connectButtonLit) {
                     return Qt.rgba(0.5, 0.5, 0.5, 0.2)
                 } else if (deviceItem.modelData.connected) {
                     return Qt.rgba(0.90, 0.45, 0.55, connectButtonArea.containsMouse ? 0.4 : 0.3)
@@ -125,7 +127,7 @@ Rectangle {
             Text {
                 anchors.centerIn: parent
                 text: {
-                    if (deviceItem.bluetoothManager.isConnecting && deviceItem.connectingDeviceIndex === deviceItem.index) {
+                    if (deviceItem.connectingThis) {
                         return "Connecting..."
                     } else if (deviceItem.modelData.connected) {
                         return "Disconnect"
@@ -137,7 +139,7 @@ Rectangle {
                 font.pixelSize: 11
                 font.weight: Font.Medium
                 font.family: "M PLUS 2"
-                opacity: connectButtonArea.enabled ? 1.0 : 0.5
+                opacity: deviceItem.connectButtonLit ? 1.0 : 0.5
             }
 
             MouseArea {
@@ -146,7 +148,7 @@ Rectangle {
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 z: 1
-                enabled: !deviceItem.bluetoothManager.isConnecting || (deviceItem.connectingDeviceIndex === deviceItem.index) || deviceItem.modelData.connected
+                enabled: !deviceItem.bluetoothManager.isConnecting || deviceItem.modelData.connected
                 onClicked: deviceItem.connectRequested()
             }
         }

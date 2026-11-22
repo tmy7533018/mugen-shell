@@ -76,15 +76,9 @@ QtObject {
         pendingConnectAddress = deviceAddress
         pendingDisconnect = isCurrentlyConnected
 
-        let escapedAddress = deviceAddress.replace(/'/g, "'\\''")
         deviceConnectProcess.deviceAddress = deviceAddress
         deviceConnectProcess.deviceName = deviceName
-
-        if (isCurrentlyConnected) {
-            deviceConnectProcess.command = ["bash", "-c", "bluetoothctl disconnect '" + escapedAddress + "'"]
-        } else {
-            deviceConnectProcess.command = ["bash", "-c", "bluetoothctl connect '" + escapedAddress + "'"]
-        }
+        deviceConnectProcess.command = ["bluetoothctl", isCurrentlyConnected ? "disconnect" : "connect", deviceAddress]
         deviceConnectProcess.running = true
     }
 
@@ -169,9 +163,9 @@ QtObject {
     }
 
     function startDeviceNameFetch(deviceAddress) {
-        let escapedAddress = deviceAddress.replace(/'/g, "'\\''")
         deviceNameProcess.deviceAddress = deviceAddress
-        deviceNameProcess.command = ["bash", "-c", "bluetoothctl info '" + escapedAddress + "' 2>/dev/null | grep -E '^\\s*(Alias|Name):' | sed -E 's/^\\s*(Alias|Name):\\s*//' | head -1"]
+        deviceNameProcess.command = ["bash", "-c", "bluetoothctl info \"$1\" 2>/dev/null | grep -E '^\\s*(Alias|Name):' | sed -E 's/^\\s*(Alias|Name):\\s*//' | head -1",
+            "bash", deviceAddress]
         deviceNameProcess.running = true
     }
 
