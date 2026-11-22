@@ -37,6 +37,8 @@ preflight() {
     say "Installing build prerequisites"
     as_root "install ${missing[*]}" pacman -S --needed --noconfirm "${missing[@]}"
   fi
+  git -C "$repo" ls-files --error-unmatch -- install.sh > /dev/null \
+    || die "run it from a git clone: the package is built from the files git tracks"
 }
 
 # Prefer the display manager already in charge; only offer SDDM when nothing is.
