@@ -363,6 +363,7 @@ FocusScope {
             function onContentYChanged() { orb.updateActivePos() }
             function onContentHeightChanged() { orb.updateActivePos() }
             function onCountChanged() { Qt.callLater(orb.updateActivePos) }
+            function onHeightChanged() { orb.updateActivePos() }
         }
     }
 
@@ -416,7 +417,9 @@ FocusScope {
         id: activeOverlay
         anchors.fill: parent
         anchors.topMargin: modeManager.scale(60)
-        anchors.bottomMargin: inputBar.height + modeManager.scale(16)
+        anchors.bottomMargin: backendNotice.visible
+            ? Math.max(inputBar.height + root.modeManager.scale(16), backendNoticeText.implicitHeight + root.modeManager.scale(30))
+            : inputBar.height + root.modeManager.scale(16)
         anchors.leftMargin: modeManager.scale(40)
         anchors.rightMargin: modeManager.scale(40)
         z: 3
@@ -436,6 +439,8 @@ FocusScope {
             onContentHeightChanged: {
                 if (!root.userScrolled) positionViewAtEnd()
             }
+
+            onHeightChanged: if (!root.userScrolled) positionViewAtEnd()
 
             onMovingChanged: {
                 if (moving) root.userScrolled = true
@@ -575,12 +580,15 @@ FocusScope {
     }
 
     Item {
+        id: backendNotice
         anchors.fill: parent
         z: 3
         visible: root.healthChecked && (!root.aiAvailable || !root.hasModel)
 
         ColumnLayout {
-            anchors.centerIn: parent
+            id: backendNoticeText
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: root.isEmpty ? (parent.height - height) / 2 : parent.height - height - root.modeManager.scale(22)
             spacing: modeManager.scale(10)
 
             Text {
