@@ -395,7 +395,7 @@
         packages = rec {
           mugen-ai = pkgs.buildGoModule {
             pname = "mugen-ai";
-            version = "0.1.0";
+            version = "1.0.1";
             src = ./ai;
             vendorHash = "sha256-Bf6NpGE1lub1IR1hAL+ZdFgnUmJeb3m0UdYMg2cfgCk=";
             # Ship the config templates so Nix users get the schemas without
@@ -415,7 +415,7 @@
           # Separate so mugen-shell stays a plain copy that needs no build step.
           mugen-audio = pkgs.stdenv.mkDerivation {
             pname = "mugen-audio";
-            version = "0.1.0";
+            version = "1.0.1";
             src = ./plugin;
             nativeBuildInputs = with pkgs; [
               cmake
@@ -438,7 +438,7 @@
           # hypr/ is exposed so users with their own Hyprland config can grab
           # the autostart snippet and the scripts it execs via
           # `$(nix path-info .#mugen-shell)/hypr/...`.
-          mugen-shell = pkgs.runCommand "mugen-shell-0.1.0" {
+          mugen-shell = pkgs.runCommand "mugen-shell-1.0.1" {
             meta = {
               description = "Quickshell desktop UI for mugen-shell";
               homepage = "https://github.com/tmy7533018/mugen-shell";
