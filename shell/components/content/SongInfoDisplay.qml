@@ -24,12 +24,11 @@ ColumnLayout {
         
         Common.GlowText {
             id: titleText
-            // Repeat title 3x for seamless loop scrolling
             text: {
                 if (!root.musicManager || root.musicManager.title === "") return ""
                 let title = root.musicManager.title
                 if (needsScroll) {
-                    return title + "    •    " + title + "    •    " + title
+                    return (title + "    •    ").repeat(3)
                 }
                 return title
             }
