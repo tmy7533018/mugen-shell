@@ -69,7 +69,7 @@ Item {
 
         if (!iconResolver || typeof iconResolver.resolveIconPath !== 'function') {
             if (currentData.icon.startsWith("/")) {
-                appIcon.source = "file://" + currentData.icon
+                appIcon.source = Theme.Paths.fileUrl(currentData.icon)
                 appIcon.visible = true
                 fallbackIcon.visible = false
                 return
@@ -92,7 +92,7 @@ Item {
 
         appIcon.iconPaths = paths
         appIcon.currentPathIndex = 0
-        appIcon.source = "file://" + paths[0]
+        appIcon.source = Theme.Paths.fileUrl(paths[0])
     }
 
     Component.onCompleted: {
@@ -211,7 +211,7 @@ Item {
                         if (status === Image.Error) {
                             currentPathIndex++
                             if (currentPathIndex < iconPaths.length) {
-                                source = "file://" + iconPaths[currentPathIndex]
+                                source = Theme.Paths.fileUrl(iconPaths[currentPathIndex])
                             } else {
                                 visible = false
                                 fallbackIcon.visible = true
@@ -257,7 +257,7 @@ Item {
                             sourceSize: Qt.size(48, 48)
                             source: {
                                 let p = delegateRoot.firstIconPath(delegateRoot.currentData.members[index])
-                                return p === "" ? "" : "file://" + p
+                                return p === "" ? "" : Theme.Paths.fileUrl(p)
                             }
                         }
                     }

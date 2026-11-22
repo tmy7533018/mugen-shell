@@ -1,4 +1,5 @@
 import QtQuick
+import "../../../lib" as Theme
 
 Item {
     id: ghost
@@ -42,7 +43,7 @@ Item {
                 source: {
                     if (!ghost.app || !ghost.app.icon) return ""
                     let paths = ghost.iconResolver.resolveIconPath(ghost.app.icon)
-                    return paths && paths.length > 0 ? "file://" + paths[0] : ""
+                    return paths && paths.length > 0 ? Theme.Paths.fileUrl(paths[0]) : ""
                 }
             }
 
