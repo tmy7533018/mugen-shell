@@ -133,6 +133,22 @@ func TestStoreAddRejectsInvalidInput(t *testing.T) {
 	}
 }
 
+func TestStoreRejectsABlankTitle(t *testing.T) {
+	st := openTestStore(t)
+	for _, title := range []string{"", "   "} {
+		if _, err := st.Add("2026-09-03", "", title); err == nil {
+			t.Errorf("Add with title %q succeeded, want error", title)
+		}
+	}
+	id, err := st.Add("2026-09-03", "", "x")
+	if err != nil {
+		t.Fatalf("add: %v", err)
+	}
+	if _, err := st.Update(id, " ", ""); err == nil {
+		t.Error("Update to a blank title succeeded, want error")
+	}
+}
+
 func TestStoreUpdateNormalizesTime(t *testing.T) {
 	st := openTestStore(t)
 

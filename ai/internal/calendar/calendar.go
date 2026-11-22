@@ -64,6 +64,8 @@ func normalizeTime(s string) (string, error) {
 	return t.Format("15:04"), nil
 }
 
+var errBlankTitle = errors.New("title is empty")
+
 func normalizeDate(s string) (string, error) {
 	t, err := time.Parse("2006-1-2", strings.TrimSpace(s))
 	if err != nil {
@@ -286,6 +288,9 @@ func (s *Store) Get(id string) (Event, bool, error) {
 }
 
 func (s *Store) Add(date, eventTime, title string) (string, error) {
+	if strings.TrimSpace(title) == "" {
+		return "", errBlankTitle
+	}
 	date, err := normalizeDate(date)
 	if err != nil {
 		return "", err
@@ -312,6 +317,9 @@ func (s *Store) Delete(id string) (int64, error) {
 }
 
 func (s *Store) Update(id, title, eventTime string) (int64, error) {
+	if strings.TrimSpace(title) == "" {
+		return 0, errBlankTitle
+	}
 	eventTime, err := normalizeTime(eventTime)
 	if err != nil {
 		return 0, err
