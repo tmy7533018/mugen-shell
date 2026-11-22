@@ -286,7 +286,7 @@ FocusScope {
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 acceptedButtons: Qt.LeftButton
-                                onClicked: {
+                                onClicked: (mouse) => {
                                     if (root.screenshotManager && filePathValue.length > 0) {
                                         root.screenshotManager.deleteScreenshot(filePathValue)
                                         root.resetAutoCloseTimer()
@@ -332,7 +332,7 @@ FocusScope {
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 acceptedButtons: Qt.LeftButton
-                                onClicked: {
+                                onClicked: (mouse) => {
                                     if (root.screenshotManager && filePathValue.length > 0) {
                                         parent.clickScale = 1.25
                                         copyClickReset.restart()

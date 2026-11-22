@@ -99,7 +99,7 @@ Rectangle {
             
             MouseArea {
                 anchors.fill: parent
-                onPressed: {
+                onPressed: (mouse) => {
                     searchField.forceActiveFocus()
                     mouse.accepted = false
                 }
