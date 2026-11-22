@@ -25,7 +25,11 @@ region)
   ;;
 window)
   settle
-  geometry=$(hyprctl -j activewindow | jq -r '"\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])"')
+  geometry=$(hyprctl -j activewindow | jq -r 'select(.at) | "\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])"')
+  if [[ -z "$geometry" ]]; then
+    command -v notify-send >/dev/null 2>&1 && notify-send -a mugen-shell "Screenshot" "No focused window to capture" >/dev/null 2>&1 || true
+    exit 1
+  fi
   grim -g "$geometry" "$output_path"
   ;;
 screen)
