@@ -98,10 +98,38 @@ func newStdioTransport(name, command string, args []string, env map[string]strin
 	}, nil
 }
 
-func (t *stdioTransport) send(_ context.Context, data []byte) error {
+var sendTimeoutWithoutDeadline = 30 * time.Second
+
+func (t *stdioTransport) send(ctx context.Context, data []byte) error {
+	if _, ok := ctx.Deadline(); !ok {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, sendTimeoutWithoutDeadline)
+		defer cancel()
+	}
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	_, err := t.stdin.Write(append(data, '\n'))
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	pipe, _ := t.stdin.(interface{ SetWriteDeadline(time.Time) error })
+	expired := make(chan struct{})
+	stop := context.AfterFunc(ctx, func() {
+		defer close(expired)
+		if pipe != nil {
+			_ = pipe.SetWriteDeadline(time.Now())
+		}
+	})
+	n, err := t.stdin.Write(append(data, '\n'))
+	broken := err != nil && (n > 0 || !errors.Is(err, os.ErrDeadlineExceeded))
+	if !stop() {
+		<-expired
+		if !broken && pipe != nil {
+			_ = pipe.SetWriteDeadline(time.Time{})
+		}
+	}
+	if broken {
+		_ = t.close()
+	}
 	return err
 }
 
