@@ -24,8 +24,8 @@ ShellRoot {
         id: yuraState
         settingsManager: settingsManager
         panelSide: settingsManager.yuraPanelSide
-        panelWidth: settingsManager.yuraPanelWidth
-        panelHeight: settingsManager.yuraPanelHeight
+        panelWidth: Math.min(settingsManager.yuraPanelWidth, yuraState.screenWidth - 2 * yuraState.panelMargin)
+        panelHeight: Math.min(settingsManager.yuraPanelHeight, yuraState.screenHeight - 2 * yuraState.panelMargin)
     }
 
     Yura.YuraChatPanel {
