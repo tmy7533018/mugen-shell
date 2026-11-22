@@ -94,7 +94,7 @@ Rectangle {
     }
 
     function toggleAllowed(bin) {
-        if (section.saving) return
+        if (section.saving || !section.loaded) return
         let next = Object.assign({}, section.allowedSet)
         if (next[bin]) delete next[bin]
         else next[bin] = true
@@ -105,7 +105,7 @@ Rectangle {
 
     // Scoped to the filtered rows so "All on" can't silently allow every installed app.
     function bulkAllow(on) {
-        if (section.saving || (on && !section.filterActive)) return
+        if (section.saving || !section.loaded || (on && !section.filterActive)) return
         let next = Object.assign({}, section.allowedSet)
         let rows = section.filteredRows
         for (let i = 0; i < rows.length; i++) {

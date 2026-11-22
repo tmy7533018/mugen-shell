@@ -58,7 +58,7 @@ Rectangle {
     }
 
     function setEnabled(catId, on) {
-        if (section.saving) return
+        if (section.saving || !section.loaded) return
         let next = Object.assign({}, section.disabledSet)
         if (on) delete next[catId]
         else next[catId] = true
@@ -157,7 +157,7 @@ Rectangle {
 
     // Only the builtin ids are toggled: MCP server names are categories too and live in the same set.
     function setAll(on) {
-        if (section.saving) return
+        if (section.saving || !section.loaded) return
         let next = Object.assign({}, section.disabledSet)
         for (let i = 0; i < categories.length; i++) {
             if (on) delete next[categories[i].id]

@@ -61,14 +61,14 @@ Rectangle {
     }
 
     function toggleOption(key) {
-        if (section.saving) return
+        if (section.saving || !section.loaded) return
         if (key === "enabled") section.exposeEnabled = !section.exposeEnabled
         else section.readonlyOn = !section.readonlyOn
         section.dirty = true
     }
 
     function setExposed(catId, on) {
-        if (section.saving) return
+        if (section.saving || !section.loaded) return
         let next = Object.assign({}, section.exposedSet)
         if (on) next[catId] = true
         else delete next[catId]
