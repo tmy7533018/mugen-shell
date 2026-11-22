@@ -238,14 +238,20 @@ local function jsonString(v)
     return '"' .. escaped .. '"'
 end
 
+local function writeAtomically(path, text)
+    local tmp = path .. ".tmp"
+    local f = io.open(tmp, "w")
+    if not f then return end
+    local written = f:write(text)
+    local closed = f:close()
+    if written and closed then os.rename(tmp, path) else os.remove(tmp) end
+end
+
 local function exportBinds()
     local xdgState = os.getenv("XDG_STATE_HOME")
     if not xdgState or xdgState == "" then xdgState = HOME .. "/.local/state" end
     local stateDir = xdgState .. "/mugen-shell"
     pcall(os.execute, "mkdir -p '" .. stateDir .. "'")
-
-    local f = io.open(stateDir .. "/keybinds.json", "w")
-    if not f then return end
 
     local rows = {}
     for _, b in ipairs(binds) do
@@ -263,8 +269,7 @@ local function exportBinds()
             "}",
         })
     end
-    f:write("[\n" .. table.concat(rows, ",\n") .. "\n]\n")
-    f:close()
+    writeAtomically(stateDir .. "/keybinds.json", "[\n" .. table.concat(rows, ",\n") .. "\n]\n")
 end
 
 exportBinds()
