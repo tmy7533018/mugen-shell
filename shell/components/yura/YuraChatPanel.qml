@@ -58,6 +58,8 @@ PanelWindow {
             } else {
                 chatHideTimer.restart()
                 chatWindow.grabWanted = false
+                const content = contentLoader.item as Content.AiAssistantFloatingContent
+                if (content) content.modelDropdownOpen = false
             }
         }
     }
