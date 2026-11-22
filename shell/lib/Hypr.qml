@@ -95,7 +95,6 @@ Item {
         }
     }
 
-    // Only used when xdg-terminal-exec is missing; unlisted terminals default to "-e".
     readonly property var _terminalExecFlags: ({
         "kitty": "",
         "foot": "",
@@ -106,30 +105,49 @@ Item {
         "alacritty": "-e"
     })
 
-    function _terminalFlag(terminalCmd) {
-        let bin = String(terminalCmd || "kitty").trim().split(/\s+/)[0]
-        return root._terminalExecFlags.hasOwnProperty(bin) ? root._terminalExecFlags[bin] : "-e"
+    readonly property string defaultTerminal: "kitty"
+
+    function _terminalBin(terminalCmd) {
+        let bin = String(terminalCmd || root.defaultTerminal).trim().split(/\s+/)[0]
+        let home = Quickshell.env("HOME")
+        return home ? bin.replace(/^(~|\$HOME|\$\{HOME\})(?=\/)/, () => home) : bin
     }
 
-    // Runs cmd in the user's terminal for a Terminal=true .desktop entry; prefers xdg-terminal-exec.
+    function _terminalFlag(terminalCmd) {
+        let name = root._terminalBin(terminalCmd).split("/").pop()
+        return root._terminalExecFlags.hasOwnProperty(name) ? root._terminalExecFlags[name] : "-e"
+    }
+
+    function _shellQuote(text) {
+        return "'" + String(text).replace(/'/g, "'\\''") + "'"
+    }
+
+    function terminalCommand(terminalCmd, cmd) {
+        let quoted = root._shellQuote(cmd)
+        let bin = root._terminalBin(terminalCmd)
+        let chosenInSettings = bin !== root.defaultTerminal
+        if (root.hasXdgTerminalExec && !chosenInSettings)
+            return "xdg-terminal-exec sh -c " + quoted
+        let flag = root._terminalFlag(terminalCmd)
+        let program = /^[\w.\/+-]+$/.test(bin) ? bin : root._shellQuote(bin)
+        let launch = flag.length > 0 ? (program + " " + flag + " sh -c " + quoted) : (program + " sh -c " + quoted)
+        let missing = root._shellQuote("Terminal not found: " + bin)
+        return "sh -c " + root._shellQuote("command -v " + root._shellQuote(bin) + " >/dev/null 2>&1 || { "
+            + "command -v notify-send >/dev/null 2>&1 && notify-send -a mugen-shell Launcher " + missing + "; exit 1; }; exec " + launch)
+    }
+
+    // Runs cmd in the user's terminal for a Terminal=true .desktop entry.
     function execInTerminal(terminalCmd, cmd) {
         if (!root.terminalProbed) {
             root.terminalDeferred.push(() => root.execInTerminal(terminalCmd, cmd))
             return
         }
-        let quoted = "'" + String(cmd).replace(/'/g, "'\\''") + "'"
-        if (root.hasXdgTerminalExec) {
-            root.exec("xdg-terminal-exec sh -c " + quoted)
-            return
-        }
-        let bin = String(terminalCmd || "kitty").trim().split(/\s+/)[0]
-        let flag = root._terminalFlag(terminalCmd)
-        root.exec(flag.length > 0 ? (bin + " " + flag + " sh -c " + quoted) : (bin + " sh -c " + quoted))
+        root.exec(root.terminalCommand(terminalCmd, cmd))
     }
 
     // Argv prefix for callers building their own execDetached argv with positional args.
     function terminalArgvPrefix(terminalCmd) {
-        let bin = String(terminalCmd || "kitty").trim().split(/\s+/)[0]
+        let bin = root._terminalBin(terminalCmd)
         let flag = root._terminalFlag(terminalCmd)
         return flag.length > 0 ? [bin].concat(flag.split(/\s+/)) : [bin]
     }
