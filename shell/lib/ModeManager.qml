@@ -109,9 +109,7 @@ QtObject {
         "timer", "volume", "wallpaper", "weather", "wifi"
     ]
 
-    function listModes() {
-        return knownModes
-    }
+    readonly property var panelModes: knownModes.filter(m => m !== "normal" && m !== "notification-popup")
     
     // XDG_RUNTIME_DIR only: a fixed name under shared /tmp is another local user's to claim.
     property string ipcFile: Paths.runtimeDir === "" ? "" : Paths.runtimeDir + "/mugen-shell-ipc"

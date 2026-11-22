@@ -119,9 +119,11 @@ Item {
                 Lib.Hypr.exec(Quickshell.shellDir + "/scripts/" + script + " --open")
                 return name
             }
+            if (ipcRouter.modeManager.panelModes.indexOf(name) < 0) return "unknown panel: " + name
+            if (name === "ai" && !ipcRouter.settingsManager.yuraEnabled) return "Yura is disabled in settings"
             // Idempotent open: only called programmatically, so re-opening an active mode must not toggle it shut.
             if (!ipcRouter.modeManager.isMode(name)) ipcRouter.modeManager.switchMode(name)
-            return ipcRouter.modeManager.isMode(name) ? name : "unknown panel: " + name
+            return name
         }
 
         function close(): void {
