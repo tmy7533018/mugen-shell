@@ -407,6 +407,7 @@ Item {
             stopStreaming()
         }
         if (truncateProcess.running) truncateProcess.abandoned = true
+        turnSeq += 1
         currentConvId = convId
         messages = []
         turnFailure = ""
