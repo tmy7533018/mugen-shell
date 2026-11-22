@@ -1,7 +1,10 @@
 package server
 
 import (
+	"bytes"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"os"
@@ -85,6 +88,8 @@ func mcpServersPresent(body []byte) bool {
 	return probe.MCP != nil && probe.MCP.Servers != nil
 }
 
+const responseDrainDelay = 150 * time.Millisecond
+
 func (s *Server) handleRestart(w http.ResponseWriter, _ *http.Request) {
 	// INVOCATION_ID marks a service-managed process; bailing keeps a dev `go run` alive.
 	if os.Getenv("INVOCATION_ID") == "" {
@@ -95,9 +100,17 @@ func (s *Server) handleRestart(w http.ResponseWriter, _ *http.Request) {
 	if f, ok := w.(http.Flusher); ok {
 		f.Flush()
 	}
-	// Detached so systemctl survives our exit; the delay lets the response drain before SIGTERM.
 	go func() {
-		time.Sleep(150 * time.Millisecond)
-		_ = exec.Command("systemctl", "--user", "restart", "mugen-ai").Start()
+		time.Sleep(responseDrainDelay)
+		out, err := exec.Command("systemctl", "--user", "restart", "mugen-ai").CombinedOutput()
+		if err == nil || takenDownByRestart(err) {
+			return
+		}
+		fmt.Fprintf(os.Stderr, "restart: systemctl: %v: %s\n", err, bytes.TrimSpace(out))
 	}()
+}
+
+func takenDownByRestart(err error) bool {
+	var exitErr *exec.ExitError
+	return errors.As(err, &exitErr) && !exitErr.Exited()
 }
