@@ -27,15 +27,9 @@ Item {
     readonly property bool hasDraft: draftIndex >= 0 || wifiManager.isConnecting
         || (wifiManager.connectionError !== "" && connectingNetworkIndex >= 0 && networkList.expandedIndex === connectingNetworkIndex)
     property string connectingSsid: ""
-    property int connectingHint: -1
-    // nmcli lists one row per BSSID, so the SSID alone cannot tell which of its rows was clicked.
-    readonly property int connectingNetworkIndex: {
-        const nets = root.wifiManager.availableNetworks
-        if (root.connectingSsid === "") return -1
-        const hinted = nets[root.connectingHint]
-        return hinted && hinted.ssid === root.connectingSsid ? root.connectingHint
-            : nets.findIndex(net => net.ssid === root.connectingSsid)
-    }
+    property string expandedSsid: ""
+    readonly property int connectingNetworkIndex: root.connectingSsid === "" ? -1
+        : root.wifiManager.availableNetworks.findIndex(net => net.ssid === root.connectingSsid)
 
     function toggleExpanded(idx) {
         networkList.expandedIndex = networkList.expandedIndex === idx ? -1 : idx
@@ -46,8 +40,7 @@ Item {
         else if (draftIndex === idx) draftIndex = -1
     }
 
-    function startConnecting(ssid, rowIndex, password) {
-        connectingHint = rowIndex
+    function startConnecting(ssid, password) {
         connectingSsid = ssid
         wifiManager.connectToNetwork(ssid, password)
     }
@@ -66,6 +59,11 @@ Item {
                 networkList.expandedIndex = -1
                 modeManager.closeAllModes()
             }
+        }
+
+        function onAvailableNetworksChanged() {
+            networkList.expandedIndex = root.expandedSsid === "" ? -1
+                : root.wifiManager.availableNetworks.findIndex(net => net.ssid === root.expandedSsid)
         }
     }
     
@@ -193,7 +191,7 @@ Item {
                 }
                 if (!net.secured) {
                     if (root.wifiManager.isConnecting) return
-                    root.startConnecting(net.ssid, idx, "")
+                    root.startConnecting(net.ssid, "")
                 } else {
                     if (networkList.expandedIndex === idx) {
                         networkList.expandedIndex = -1
@@ -541,6 +539,10 @@ Item {
 
                     currentIndex: -1
                     property int expandedIndex: -1
+                    onExpandedIndexChanged: {
+                        const net = root.wifiManager.availableNetworks[expandedIndex]
+                        root.expandedSsid = net ? net.ssid : ""
+                    }
 
                     opacity: wifiManager.isPowered && !wifiManager.isRefreshing ? 1.0 : 0.0
                     visible: opacity > 0.01
@@ -618,7 +620,7 @@ Item {
                             Component.onDestruction: root.noteDraft(delegateItem.itemIndex, false)
                             
                             onConnectToNetwork: (ssid, password) => {
-                                root.startConnecting(ssid, delegateItem.itemIndex, password)
+                                root.startConnecting(ssid, password)
                             }
 
                             onRequestSelect: {

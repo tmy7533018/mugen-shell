@@ -305,7 +305,11 @@ QtObject {
         }
 
         onExited: (code, status) => {
-            let sortedNetworks = wifiScanProcess.networks.sort((a, b) => b.signal - a.signal)
+            let scanned = wifiScanProcess.networks.sort((a, b) => b.signal - a.signal)
+            let securedSsids = new Set(scanned.filter(net => net.secured).map(net => net.ssid))
+            let listed = new Set()
+            let sortedNetworks = scanned.filter(net => !listed.has(net.ssid) && listed.add(net.ssid))
+                .map(net => ({ "ssid": net.ssid, "signal": net.signal, "secured": securedSsids.has(net.ssid) }))
             wifiScanProcess.networks = []
 
             if (!wifiStatusProcess.running) {
