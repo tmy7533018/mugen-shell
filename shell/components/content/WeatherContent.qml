@@ -121,6 +121,20 @@ Item {
         onPositionChanged: { if (modeManager.isMode("weather")) modeManager.bump() }
     }
 
+    MouseArea {
+        anchors.fill: parent
+        anchors.topMargin: root.requiredBarSize.topMargin
+        anchors.bottomMargin: root.requiredBarSize.bottomMargin
+        anchors.leftMargin: root.requiredBarSize.leftMargin
+        anchors.rightMargin: root.requiredBarSize.rightMargin
+        z: 1.8
+        enabled: root.modeManager.isMode("weather")
+        visible: enabled
+        hoverEnabled: true
+        onClicked: root.modeManager.bump()
+        onPositionChanged: root.modeManager.bump()
+    }
+
     FocusScope {
         id: contentScope
         anchors.fill: parent
