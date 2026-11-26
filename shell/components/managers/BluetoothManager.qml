@@ -336,7 +336,6 @@ QtObject {
 
         property var devices: []
         property var deviceMap: ({})
-        property string allOutput: ""
 
         function parseScanLine(line) {
             let cleaned = line.replace(/\u001b\[[0-9;]*m/g, "")
@@ -394,7 +393,6 @@ QtObject {
 
         stdout: SplitParser {
             onRead: data => {
-                bluetoothScanProcess.allOutput += data
                 let lines = data.split('\n')
                 for (let line of lines) {
                     bluetoothScanProcess.parseScanLine(line)
@@ -404,7 +402,6 @@ QtObject {
 
         stderr: SplitParser {
             onRead: data => {
-                bluetoothScanProcess.allOutput += data
                 // bluetoothctl often outputs to stderr
                 let lines = data.split('\n')
                 for (let line of lines) {
@@ -434,21 +431,6 @@ QtObject {
         command: ["bash", "-c", "bluetoothctl scan off 2>&1"]
         running: false
 
-        property string outputData: ""
-        property string errorData: ""
-
-        stdout: SplitParser {
-            onRead: data => {
-                bluetoothScanOffProcess.outputData += data
-            }
-        }
-
-        stderr: SplitParser {
-            onRead: data => {
-                bluetoothScanOffProcess.errorData += data
-            }
-        }
-
         onExited: (code, status) => {
             // Both the timeout and the scan process's own exit ask for scan off; the later run has an empty list.
             if (!bluetoothManager.isScanning) return
@@ -469,7 +451,6 @@ QtObject {
             }
             bluetoothScanProcess.devices = []
             bluetoothScanProcess.deviceMap = {}
-            bluetoothScanProcess.allOutput = ""
             bluetoothManager.refreshPairedDevices()
         }
     }
