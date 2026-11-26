@@ -52,6 +52,7 @@ Text {
         interval: dateText.msToNextMinute()
         repeat: true
         running: dateText.visible
+        onRunningChanged: if (running) minuteTick.triggered()
         onTriggered: {
             dateText.update()
             minuteTick.interval = dateText.msToNextMinute()
