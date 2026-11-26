@@ -196,7 +196,7 @@ Rectangle {
                     source: {
                         if (parent.directImage.length > 0 && !parent.imageFailed) return parent.directImage
                         if (parent.iconPaths.length > 0 && parent.currentPathIndex < parent.iconPaths.length) {
-                            return "file://" + parent.iconPaths[parent.currentPathIndex]
+                            return Theme.Paths.fileUrl(parent.iconPaths[parent.currentPathIndex])
                         }
                         return ""
                     }
