@@ -65,6 +65,8 @@ Item {
         }
     }
 
+    onVisibleChanged: if (workspacesRoot.visible) workspacesRoot.updateWorkspaces()
+
     Connections {
         target: Hyprland
 
