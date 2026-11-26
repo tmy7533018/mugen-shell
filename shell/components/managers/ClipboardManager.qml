@@ -19,7 +19,7 @@ QtObject {
     function thumbnailFor(id) {
         return thumbTokens[String(id)] === undefined
             ? ""
-            : "file://" + thumbDir + "/" + id + ".png"
+            : Theme.Paths.fileUrl(thumbDir + "/" + id + ".png")
     }
 
     function syncThumbnails(ids) {

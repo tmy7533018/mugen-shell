@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell.Io
+import "../../lib" as Theme
 
 QtObject {
     id: musicManager
@@ -159,12 +160,14 @@ QtObject {
         + '  src=$(ls -t "${XDG_CONFIG_HOME:-$HOME/.config}/mozilla/firefox/firefox-mpris/"* "$HOME/.mozilla/firefox/firefox-mpris/"* 2>/dev/null | head -1)\n'
         + '  [ -n "$src" ] && [ "$(stat -c %Y "$src")" -ge "$2" ] || exit 1\n'
         + '  key="$src:$(stat -c %Y "$src")"\n'
-        + '  src="file://$src"\n'
         + 'fi\n'
         + 'f="$dir/$(printf %s "$key" | sha1sum | cut -c1-32)"\n'
         + 'if [ ! -s "$f" ]; then\n'
         + '  part="$f.$$.part"\n'
-        + '  curl -sfL --max-time 10 --max-filesize 8388608 -o "$part" "$src" || { rm -f "$part"; exit 1; }\n'
+        + '  case "$src" in\n'
+        + '    /*) cp -f -- "$src" "$part" ;;\n'
+        + '    *) curl -sfL --max-time 10 --max-filesize 8388608 -o "$part" "$src" ;;\n'
+        + '  esac || { rm -f "$part"; exit 1; }\n'
         + '  mugen-ai art trim "$part" 2>/dev/null\n'
         + '  mv -f "$part" "$f" || exit 1\n'
         + '  ls -1t "$dir" | tail -n +129 | (cd "$dir" && xargs -r rm -f)\n'
@@ -234,7 +237,7 @@ QtObject {
                 musicManager.artRetryTimer.interval = 2000
                 if (musicManager._artWanted === source) {
                     musicManager._artCachedSource = source
-                    musicManager._artCachedUrl = "file://" + path
+                    musicManager._artCachedUrl = Theme.Paths.fileUrl(path)
                     musicManager.artUrl = musicManager._artCachedUrl
                 }
             } else {
