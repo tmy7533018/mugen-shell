@@ -71,22 +71,21 @@ QtObject {
     function connectToNetwork(ssid, password) {
         isConnecting = true
         connectionError = ""
-        const saved = savedNetworks.find(p => p.ssid === ssid)
 
         // /proc/<pid>/cmdline is world-readable and environ is not, so the key travels in the
         // environment and only ever reaches nmcli via passwd-file, never as one of its own args.
         if (password.length > 0) {
+            const saved = savedNetworks.find(p => p.ssid === ssid && p.keyMgmt !== "")
             connectToNetworkProcess.environment = ({ "MUGEN_WIFI_PSK": password })
             connectToNetworkProcess.command = [
                 "bash", "-c",
                 "export LANG=C; set -e; tmp=$(mktemp); trap 'rm -f \"$tmp\"' EXIT; " +
                 "printf '802-11-wireless-security.psk:%s\\n' \"$MUGEN_WIFI_PSK\" > \"$tmp\"; " +
                 // Reuse an existing profile so its custom settings (e.g. a static IP) survive.
-                "if [ -n \"$2\" ] && nmcli connection show uuid \"$2\" >/dev/null 2>&1; then " +
-                "nmcli connection up uuid \"$2\" passwd-file \"$tmp\"; exit; fi; " +
-                "nmcli connection show \"$1\" >/dev/null 2>&1 || " +
-                "nmcli connection add type wifi con-name \"$1\" ssid \"$1\" -- wifi-sec.key-mgmt wpa-psk >/dev/null; " +
-                "nmcli connection up \"$1\" passwd-file \"$tmp\"",
+                "uuid=$2; if [ -z \"$uuid\" ] || ! nmcli connection show uuid \"$uuid\" >/dev/null 2>&1; then " +
+                "uuid=$(cat /proc/sys/kernel/random/uuid); " +
+                "nmcli connection add type wifi con-name \"$1\" ssid \"$1\" connection.uuid \"$uuid\" -- wifi-sec.key-mgmt wpa-psk >/dev/null; fi; " +
+                "nmcli connection up uuid \"$uuid\" passwd-file \"$tmp\"",
                 "bash", ssid, saved ? saved.uuid : ""
             ]
         } else {
@@ -145,7 +144,7 @@ QtObject {
         command: ["bash", "-c",
             "export LANG=C; nmcli -t -f UUID,TYPE connection show | " +
             "awk -F: '$2 == \"802-11-wireless\" { print \"uuid\"; print $1 }' | " +
-            "xargs -r -d '\\n' nmcli -t -e no -f connection.uuid,connection.id,connection.autoconnect,802-11-wireless.ssid connection show"]
+            "xargs -r -d '\\n' nmcli -t -e no -f connection.uuid,connection.id,connection.autoconnect,802-11-wireless.ssid,802-11-wireless-security.key-mgmt connection show"]
         running: false
         property string outputData: ""
 
@@ -163,7 +162,7 @@ QtObject {
                     const key = line.slice(0, sep)
                     const value = line.slice(sep + 1)
                     if (key === "connection.uuid") {
-                        profile = { uuid: value, name: "", ssid: "", autoConnect: false }
+                        profile = { uuid: value, name: "", ssid: "", autoConnect: false, keyMgmt: "" }
                         networks.push(profile)
                     } else if (!profile) {
                         continue
@@ -173,6 +172,8 @@ QtObject {
                         profile.autoConnect = value === "yes"
                     } else if (key === "802-11-wireless.ssid") {
                         profile.ssid = value
+                    } else if (key === "802-11-wireless-security.key-mgmt") {
+                        profile.keyMgmt = value
                     }
                 }
             }
@@ -343,10 +344,10 @@ QtObject {
             if (code === 0) {
                 wifiManager.connectionError = ""
                 wifiManager.refreshWifiStatus()
-                wifiManager.refreshSavedNetworks()
             } else {
                 wifiManager.connectionError = wifiManager.describeConnectError(errorData)
             }
+            wifiManager.refreshSavedNetworks()
 
             wifiManager.isConnecting = false
             connectToNetworkProcess.outputData = ""

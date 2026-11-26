@@ -71,7 +71,7 @@ Rectangle {
             required property var modelData
 
             readonly property var profile: section.wifiManager
-                ? section.wifiManager.savedNetworks.find(p => p.ssid === modelData.ssid) : undefined
+                ? section.wifiManager.savedNetworks.find(p => p.ssid === modelData.ssid && (!modelData.secured || p.keyMgmt !== "")) : undefined
             readonly property bool isSaved: !!profile
             readonly property bool connected: section.isCurrent(modelData.ssid)
             readonly property bool expanded: section.expandedSsid === modelData.ssid && !connected && modelData.secured
