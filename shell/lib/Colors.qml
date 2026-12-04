@@ -158,99 +158,6 @@ QtObject {
         loadThemeMode()
     }
     
-    property color _glowPrimary: Qt.rgba(
-        parseInt(primaryHex.substring(1, 3), 16) / 255,
-        parseInt(primaryHex.substring(3, 5), 16) / 255,
-        parseInt(primaryHex.substring(5, 7), 16) / 255,
-        0.85
-    )
-    
-    property color _glowSecondary: Qt.rgba(
-        parseInt(secondaryHex.substring(1, 3), 16) / 255,
-        parseInt(secondaryHex.substring(3, 5), 16) / 255,
-        parseInt(secondaryHex.substring(5, 7), 16) / 255,
-        0.85
-    )
-    
-    property color _glowTertiary: Qt.rgba(
-        parseInt(tertiaryHex.substring(1, 3), 16) / 255,
-        parseInt(tertiaryHex.substring(3, 5), 16) / 255,
-        parseInt(tertiaryHex.substring(5, 7), 16) / 255,
-        0.85
-    )
-    
-    property color _chipActiveBg: Qt.rgba(
-        parseInt(primaryHex.substring(1, 3), 16) / 255,
-        parseInt(primaryHex.substring(3, 5), 16) / 255,
-        parseInt(primaryHex.substring(5, 7), 16) / 255,
-        0.25
-    )
-    
-    property color _chipActiveBorder: Qt.rgba(
-        parseInt(primaryHex.substring(1, 3), 16) / 255,
-        parseInt(primaryHex.substring(3, 5), 16) / 255,
-        parseInt(primaryHex.substring(5, 7), 16) / 255,
-        0.40
-    )
-    
-    property color _accent: Qt.rgba(
-        parseInt(primaryHex.substring(1, 3), 16) / 255,
-        parseInt(primaryHex.substring(3, 5), 16) / 255,
-        parseInt(primaryHex.substring(5, 7), 16) / 255,
-        0.85
-    )
-    
-    onPrimaryHexChanged: {
-        let newColor = Qt.rgba(
-            parseInt(primaryHex.substring(1, 3), 16) / 255,
-            parseInt(primaryHex.substring(3, 5), 16) / 255,
-            parseInt(primaryHex.substring(5, 7), 16) / 255,
-            0.85
-        )
-        let newBgColor = Qt.rgba(
-            parseInt(primaryHex.substring(1, 3), 16) / 255,
-            parseInt(primaryHex.substring(3, 5), 16) / 255,
-            parseInt(primaryHex.substring(5, 7), 16) / 255,
-            0.25
-        )
-        let newBorderColor = Qt.rgba(
-            parseInt(primaryHex.substring(1, 3), 16) / 255,
-            parseInt(primaryHex.substring(3, 5), 16) / 255,
-            parseInt(primaryHex.substring(5, 7), 16) / 255,
-            0.40
-        )
-        _glowPrimary = newColor
-        _chipActiveBg = newBgColor
-        _chipActiveBorder = newBorderColor
-        _accent = newColor
-        colorAnimator.animatedGlowPrimary = newColor
-        colorAnimator.animatedChipActiveBg = newBgColor
-        colorAnimator.animatedChipActiveBorder = newBorderColor
-        colorAnimator.animatedAccent = newColor
-    }
-    
-    onSecondaryHexChanged: {
-        let newColor = Qt.rgba(
-            parseInt(secondaryHex.substring(1, 3), 16) / 255,
-            parseInt(secondaryHex.substring(3, 5), 16) / 255,
-            parseInt(secondaryHex.substring(5, 7), 16) / 255,
-            0.85
-        )
-        _glowSecondary = newColor
-        colorAnimator.animatedGlowSecondary = newColor
-    }
-    
-    onTertiaryHexChanged: {
-        let newColor = Qt.rgba(
-            parseInt(tertiaryHex.substring(1, 3), 16) / 255,
-            parseInt(tertiaryHex.substring(3, 5), 16) / 255,
-            parseInt(tertiaryHex.substring(5, 7), 16) / 255,
-            0.85
-        )
-        _glowTertiary = newColor
-        colorAnimator.animatedGlowTertiary = newColor
-    }
-    
     property Item colorAnimator: Item {
         property color animatedGlowPrimary: Qt.rgba(
             parseInt(palette.primaryHex.substring(1, 3), 16) / 255,
@@ -364,8 +271,6 @@ QtObject {
         const tint = 0.299 * windowTint.r + 0.587 * windowTint.g + 0.114 * windowTint.b
         return tint * windowTint.a + _assumedBackdropLuma * (1 - windowTint.a) > 0.5
     }
-
-    readonly property real surfaceLightness: hasWindowTint ? windowTint.hslLightness : 0
 
     readonly property real surfaceLuma:
         0.299 * windowTint.r + 0.587 * windowTint.g + 0.114 * windowTint.b
