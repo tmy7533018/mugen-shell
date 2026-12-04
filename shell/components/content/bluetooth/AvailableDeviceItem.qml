@@ -13,7 +13,6 @@ Rectangle {
     required property var icons
     required property var modeManager
     required property var bluetoothManager
-    required property int pairingDeviceIndex
 
     signal pairRequested()
 
@@ -114,7 +113,7 @@ Rectangle {
             Text {
                 anchors.centerIn: parent
                 text: {
-                    if (deviceItem.bluetoothManager.isPairing && deviceItem.pairingDeviceIndex === deviceItem.index) {
+                    if (deviceItem.bluetoothManager.isPairing && deviceItem.bluetoothManager.pairingAddress === deviceItem.modelData.address) {
                         return "Pairing..."
                     } else if (deviceItem.modelData.paired) {
                         return "Saved"

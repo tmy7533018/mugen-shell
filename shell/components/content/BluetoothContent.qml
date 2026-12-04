@@ -24,8 +24,7 @@ Item {
         "bottomMargin": modeManager.normalBarSize.bottomMargin
     })
 
-    property int connectingDeviceIndex: -1
-    property int pairingDeviceIndex: -1
+    property string connectingDeviceAddress: ""
     property bool showAvailableDevices: false
 
     Connections {
@@ -33,13 +32,12 @@ Item {
 
         function onIsConnectingChanged() {
             if (!bluetoothManager.isConnecting) {
-                root.connectingDeviceIndex = -1
+                root.connectingDeviceAddress = ""
             }
         }
 
         function onIsPairingChanged() {
             if (!bluetoothManager.isPairing) {
-                root.pairingDeviceIndex = -1
                 if (bluetoothManager.pairingError === "") {
                     root.showAvailableDevices = false
                 }
@@ -186,13 +184,12 @@ Item {
                 if (root.showAvailableDevices) {
                     let dev = bluetoothManager.availableDevices[idx]
                     if (dev && !dev.paired && !root.bluetoothManager.isPairing) {
-                        root.pairingDeviceIndex = idx
                         bluetoothManager.pairDevice(dev.address, dev.name || dev.address)
                     }
                 } else {
                     let dev = bluetoothManager.pairedDevices[idx]
                     if (dev && (!root.bluetoothManager.isConnecting || dev.connected)) {
-                        if (!dev.connected) root.connectingDeviceIndex = idx
+                        if (!dev.connected) root.connectingDeviceAddress = dev.address
                         bluetoothManager.toggleDeviceConnection(dev.address, dev.name, dev.connected)
                     }
                 }
@@ -577,10 +574,10 @@ Item {
                         icons: root.icons
                         modeManager: root.modeManager
                         bluetoothManager: root.bluetoothManager
-                        connectingDeviceIndex: root.connectingDeviceIndex
+                        connectingDeviceAddress: root.connectingDeviceAddress
                         onConnectRequested: {
                             if (!modelData.connected) {
-                                root.connectingDeviceIndex = index
+                                root.connectingDeviceAddress = modelData.address
                             }
                             bluetoothManager.toggleDeviceConnection(
                                 modelData.address,
@@ -641,9 +638,7 @@ Item {
                         icons: root.icons
                         modeManager: root.modeManager
                         bluetoothManager: root.bluetoothManager
-                        pairingDeviceIndex: root.pairingDeviceIndex
                         onPairRequested: {
-                            root.pairingDeviceIndex = index
                             bluetoothManager.pairDevice(
                                 modelData.address,
                                 modelData.name || modelData.address

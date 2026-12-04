@@ -13,14 +13,14 @@ Rectangle {
     required property var icons
     required property var modeManager
     required property var bluetoothManager
-    required property int connectingDeviceIndex
+    required property string connectingDeviceAddress
 
     signal connectRequested()
 
     readonly property bool showsConnectionError: deviceItem.bluetoothManager.connectionError !== "" && deviceItem.bluetoothManager.connectionAddress === deviceItem.modelData.address
 
     readonly property bool isHighlighted: deviceMouseArea.containsMouse || deviceItem.ListView.isCurrentItem
-    readonly property bool connectingThis: deviceItem.bluetoothManager.isConnecting && deviceItem.connectingDeviceIndex === deviceItem.index
+    readonly property bool connectingThis: deviceItem.bluetoothManager.isConnecting && deviceItem.connectingDeviceAddress === deviceItem.modelData.address
     readonly property bool connectButtonLit: connectButtonArea.enabled || connectingThis
 
     height: 60
