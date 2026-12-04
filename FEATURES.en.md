@@ -61,7 +61,7 @@ The details behind each item in the [README](README.en.md) feature list.
 - Image and video wallpapers, with a choice of switch effect (wave, fade, wipe, grow, random or none) and its length
 - Adjust brightness, saturation and how the wallpaper fits the screen (fill, fit or stretch), for images and videos alike
 - Video wallpapers can play slower or faster and with sound, and can pause while a fullscreen window is open or while apps you pick are open
-- Slideshow: rotates through your wallpaper folder every 1 to 60 minutes, in order or shuffled, and the colors follow each wallpaper
+- Slideshow: rotates through your wallpaper folder every 1, 5, 10, 15, 30 or 60 minutes, in order or shuffled, and the colors follow each wallpaper
 - The picker has search, and Yura can switch to a random wallpaper
 - Colors are generated from the wallpaper and applied to your apps (GTK), window borders and the terminal (kitty) too
 - When a panel opens, the bar's backdrop becomes a moving gradient from the wallpaper colors (the music and weather panels have their own; pick from 5 palettes)
@@ -99,7 +99,7 @@ The details behind each item in the [README](README.en.md) feature list.
 - **Sound**: the volume step and limit, notification and timer sounds; drop in audio files of your own to use any sound you like
 - **Connectivity**: connect to WiFi and Bluetooth, auto-join and forget saved networks, forget paired devices, airplane mode (only on machines with a battery)
 - **Notifications**: do not disturb, hiding popups while a fullscreen app is up, how long popups stay on screen (or keeping them until you close them)
-- **Idle & Lock**: time until screen-off, sleep and lock
+- **Idle & Lock**: how long panels stay open before closing on their own (or never), time until screen-off, sleep and lock, whether the lock screen shows events and location
 - **System**: which monitor shows the bar, workspace count, the terminal the launcher uses, typing on the desktop to search (on or off), turning Yura off, always showing the battery percentage (only on machines with a battery)
 
 ## Yura
