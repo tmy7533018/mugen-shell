@@ -14,6 +14,7 @@ Rectangle {
     property Component tileComponent: null
     property alias grid: groupGridView
     property alias nameInput: groupNameInput
+    readonly property string groupName: panel.group ? panel.group.name : ""
 
     signal launch(var app)
     signal nameCommitted(string name)
@@ -55,7 +56,7 @@ Rectangle {
             id: groupNameInput
             anchors.centerIn: parent
             anchors.verticalCenterOffset: -3
-            text: panel.group ? panel.group.name : ""
+            text: panel.groupName
             font.family: panel.typo ? panel.typo.fontFamily : "M PLUS 2"
             font.pixelSize: 20
             color: panel.theme ? panel.theme.textPrimary : Qt.rgba(0.92, 0.92, 0.96, 0.90)
@@ -75,7 +76,10 @@ Rectangle {
             }
             // Whatever is in the field when it loses focus is the name; there is no cancel.
             onActiveFocusChanged: {
-                if (!groupNameInput.activeFocus) panel.nameCommitted(groupNameInput.text)
+                if (groupNameInput.activeFocus) return
+                panel.nameCommitted(groupNameInput.text)
+                // Typing never breaks the text binding, so a refused name would stay until the group object changes.
+                groupNameInput.text = Qt.binding(() => panel.groupName)
             }
         }
 
