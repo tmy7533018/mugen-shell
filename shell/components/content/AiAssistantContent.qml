@@ -43,7 +43,7 @@ FocusScope {
     property bool sentToNewConv: false
     property bool replyStarted: false
 
-    // A finished reply parks read-only so arrow keys scroll it; a printable key resumes typing.
+    // A finished reply parks in its own layer: a read-only field would turn the input method off for the first key.
     property string responseDisplay: ""
     property bool displayingResponse: false
 
@@ -112,10 +112,12 @@ FocusScope {
         // The backend drops the conversation an unanswered first turn opened, and a stopped stream never hears so.
         if (stopRequested && sentToNewConv && !replyStarted) currentConvId = 0
         stopRequested = false
-        // Parked in the input field so it can be scrolled / copied.
-        if (responseDisplay.length > 0) {
-            inputField.text = Theme.ChatText.mdFlat(responseDisplay)
-            inputField.cursorPosition = 0
+        const typedMeanwhile = inputField.text.length > 0 || inputField.preeditText.length > 0
+        if (responseDisplay.length > 0 && !typedMeanwhile) {
+            parkedReply.text = Theme.ChatText.mdFlat(responseDisplay)
+            parkedReply.deselect()
+            // The tail is where the streamed line left off.
+            parkedReply.cursorPosition = parkedReply.length
             displayingResponse = true
             inputField.forceActiveFocus()
         }
@@ -130,6 +132,18 @@ FocusScope {
         })
         confirmProcess.running = true
         pendingConfirm = null
+    }
+
+    function dismissParked() {
+        if (!displayingResponse) return
+        displayingResponse = false
+        responseDisplay = ""
+        parkedReply.text = ""
+    }
+
+    function copyParked() {
+        if (parkedReply.selectedText.length > 0) parkedReply.copy()
+        else Quickshell.clipboardText = parkedReply.text
     }
 
     function newChat() {
@@ -281,9 +295,7 @@ FocusScope {
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.leftMargin: modeManager.scale(20)
                     anchors.rightMargin: modeManager.scale(8)
-                    color: root.displayingResponse
-                        ? (root.theme ? root.theme.textPrimary : Qt.rgba(0.95, 0.93, 0.98, 0.92))
-                        : (root.theme ? root.theme.textPrimary : Qt.rgba(0.95, 0.93, 0.98, 0.95))
+                    color: root.theme ? root.theme.textPrimary : Qt.rgba(0.95, 0.93, 0.98, 0.95)
                     font.pixelSize: modeManager.scale(14)
                     font.family: "M PLUS 2"
                     font.letterSpacing: 0.3
@@ -292,8 +304,12 @@ FocusScope {
                     verticalAlignment: TextInput.AlignVCenter
                     inputMethodHints: Qt.ImhNone
                     enabled: root.aiAvailable && root.hasModel && !root.streaming
-                    readOnly: root.displayingResponse
                     cursorVisible: true
+                    // Its cursor would blink under the parked reply.
+                    opacity: root.displayingResponse ? 0 : 1
+
+                    onTextChanged: if (text.length > 0) root.dismissParked()
+                    onPreeditTextChanged: if (preeditText.length > 0) root.dismissParked()
 
                     // Single-char arrow moves rarely scroll the 1-row view.
                     readonly property int navStep: 25
@@ -308,25 +324,25 @@ FocusScope {
                         if (root.displayingResponse) {
                             // Scrolling a parked reply is reading, so auto-close must not fire.
                             modeManager.bump()
-                            let pos = inputField.cursorPosition
-                            let len = inputField.text.length
+                            let pos = parkedReply.cursorPosition
+                            let len = parkedReply.length
                             if (event.key === Qt.Key_Left) {
-                                inputField.cursorPosition = Math.max(0, pos - inputField.navStep)
+                                parkedReply.cursorPosition = Math.max(0, pos - inputField.navStep)
                                 event.accepted = true
                                 return
                             }
                             if (event.key === Qt.Key_Right) {
-                                inputField.cursorPosition = Math.min(len, pos + inputField.navStep)
+                                parkedReply.cursorPosition = Math.min(len, pos + inputField.navStep)
                                 event.accepted = true
                                 return
                             }
                             if (event.key === Qt.Key_Home || event.key === Qt.Key_PageUp) {
-                                inputField.cursorPosition = 0
+                                parkedReply.cursorPosition = 0
                                 event.accepted = true
                                 return
                             }
                             if (event.key === Qt.Key_End || event.key === Qt.Key_PageDown) {
-                                inputField.cursorPosition = len
+                                parkedReply.cursorPosition = len
                                 event.accepted = true
                                 return
                             }
@@ -336,24 +352,20 @@ FocusScope {
                             }
                             if (event.modifiers & Qt.ControlModifier) {
                                 if (event.key === Qt.Key_C) {
-                                    inputField.copy()
+                                    root.copyParked()
                                     event.accepted = true
                                     return
                                 }
                                 if (event.key === Qt.Key_A) {
-                                    inputField.selectAll()
+                                    parkedReply.selectAll()
                                     event.accepted = true
                                     return
                                 }
                             }
-                            if (!event.text || event.text.length === 0) {
-                                event.accepted = true
-                                return
-                            }
-                            inputField.text = event.text
-                            inputField.cursorPosition = inputField.text.length
-                            root.displayingResponse = false
-                            root.responseDisplay = ""
+                            const typed = event.text.length > 0
+                            const printable = typed && !/[\u0000-\u001f\u007f]/.test(event.text)
+                            if (printable) return
+                            if (typed) root.dismissParked()
                             event.accepted = true
                             return
                         }
@@ -390,6 +402,7 @@ FocusScope {
                         visible: parent.text.length === 0
                             && parent.preeditText.length === 0
                             && !parent.inputMethodComposing
+                            && !root.displayingResponse
 
                         enableGlow: root.isThinking
                         glowColor: root.theme ? Qt.rgba(root.theme.glowPrimary.r, root.theme.glowPrimary.g, root.theme.glowPrimary.b, 0.55) : Qt.rgba(0.65, 0.55, 0.85, 0.55)
@@ -416,7 +429,19 @@ FocusScope {
                     }
                 }
 
-
+                TextInput {
+                    id: parkedReply
+                    anchors.fill: inputField
+                    visible: root.displayingResponse
+                    enabled: inputField.enabled
+                    readOnly: true
+                    activeFocusOnPress: false
+                    color: root.theme ? root.theme.textPrimary : Qt.rgba(0.95, 0.93, 0.98, 0.92)
+                    font: inputField.font
+                    selectByMouse: true
+                    clip: true
+                    verticalAlignment: TextInput.AlignVCenter
+                }
 
                 Item {
                     id: sendIcon
