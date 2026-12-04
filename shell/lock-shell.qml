@@ -327,6 +327,16 @@ ShellRoot {
         restoreDesktopBlur()
     }
 
+    // Lingering after a refusal would poison lock.pid.
+    function abandonRefusedLock() {
+        if (refusedToLock) return
+        refusedToLock = true
+        console.warn("lock: the compositor refused the session lock - releasing")
+        releaseBlur()
+        sendBarRestore()
+        Qt.quit()
+    }
+
     function beginUnlock() {
         unlocking = true
         // Dropped with the fold, or the step shows with nothing to carry it.
@@ -590,17 +600,18 @@ ShellRoot {
         id: sessionLock
         locked: root.lockEngaged
 
-        // A refused lock arrives as locked dropping on its own; lingering would poison lock.pid.
+        // Quickshell 0.3.0 and 0.3.1 report a refusal as locked dropping on its own.
         onLockStateChanged: {
             if (locked || !root.lockEngaged || root.unlocking) return
-            root.refusedToLock = true
-            console.warn("lock: the compositor refused the session lock - releasing")
-            root.releaseBlur()
-            root.sendBarRestore()
-            Qt.quit()
+            root.abandonRefusedLock()
         }
 
+        // Quickshell 0.3.2 drops locked without lockStateChanged, so a refusal shows only here.
         onSecureStateChanged: {
+            if (!secure && root.lockEngaged && !root.unlocking) {
+                root.abandonRefusedLock()
+                return
+            }
             // The softened radius was only for the lock surface's first frame.
             if (secure) root.restoreDesktopBlur()
             if (root.readyFile === "") return
