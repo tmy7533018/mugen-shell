@@ -160,7 +160,9 @@ func (r *Registry) IsCategoryDisabled(category string) bool {
 func (r *Registry) Call(ctx context.Context, name string, args map[string]any) (string, error) {
 	t := r.Find(name)
 	if t == nil {
-		return "", fmt.Errorf("unknown tool: %s", name)
+		err := fmt.Errorf("unknown tool: %s", name)
+		r.auditor.Log(name, args, "", err)
+		return "", err
 	}
 
 	if cat := CategoryOf(name); r.disabledCats[cat] {
@@ -241,10 +243,14 @@ func (r *Registry) Call(ctx context.Context, name string, args map[string]any) (
 	if len(t.cmdTemplate) > 0 {
 		expanded, err := expandTemplate(t.cmdTemplate, args)
 		if err != nil {
-			return "", fmt.Errorf("expand %s: %w", name, err)
+			err = fmt.Errorf("expand %s: %w", name, err)
+			r.auditor.Log(name, args, "", err)
+			return "", err
 		}
 		if len(expanded) == 0 {
-			return "", fmt.Errorf("empty command for tool %s", name)
+			err := fmt.Errorf("empty command for tool %s", name)
+			r.auditor.Log(name, args, "", err)
+			return "", err
 		}
 		cmdName = expanded[0]
 		cmdArgs = expanded[1:]
@@ -254,7 +260,9 @@ func (r *Registry) Call(ctx context.Context, name string, args map[string]any) (
 		for _, key := range t.argOrder {
 			v, ok := args[key]
 			if !ok {
-				return "", fmt.Errorf("missing argument %q for tool %s", key, name)
+				err := fmt.Errorf("missing argument %q for tool %s", key, name)
+				r.auditor.Log(name, args, "", err)
+				return "", err
 			}
 			posArgs = append(posArgs, argString(v))
 		}
