@@ -36,13 +36,24 @@ func NewOpenAI(baseURL, apiKey string, fixedModels []string) *OpenAI {
 
 func (o *OpenAI) Name() string { return "openai" }
 
-func (o *OpenAI) Ping(_ context.Context) bool {
+func (o *OpenAI) Ping(ctx context.Context) bool {
 	if o.apiKey != "" {
 		return true
 	}
-	// Local servers (LM Studio / vLLM) often skip the key.
-	return strings.HasPrefix(o.baseURL, "http://localhost") ||
-		strings.HasPrefix(o.baseURL, "http://127.")
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, o.baseURL+"/models", nil)
+	if err != nil {
+		return false
+	}
+	req.Header.Set("User-Agent", "mugen-ai/0.1")
+	resp, err := o.http.Do(req)
+	if err != nil {
+		return false
+	}
+	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4<<10))
+	resp.Body.Close()
+	return resp.StatusCode == http.StatusOK || (len(o.fixedModels) > 0 && resp.StatusCode < http.StatusInternalServerError)
 }
 
 func (o *OpenAI) Models(ctx context.Context) ([]string, error) {
