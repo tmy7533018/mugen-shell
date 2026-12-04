@@ -412,6 +412,7 @@ Item {
         messages = []
         turnFailure = ""
         userScrolled = false
+        selectConvProcess.showing = false
         selectConvProcess.payload = String(convId)
         selectConvProcess.running = true
     }
@@ -441,11 +442,17 @@ Item {
 
     function loadCurrentConversation() {
         if (streaming) return
+        readConversation(currentConvId)
+    }
+
+    function readConversation(convId) {
+        loadCurrentProcess.convId = convId
         loadCurrentProcess.running = true
     }
 
     function showConversation(convId) {
         if (streaming || !convId || convId === currentConvId) return
+        selectConvProcess.showing = true
         selectConvProcess.payload = String(convId)
         selectConvProcess.running = true
     }
@@ -661,7 +668,9 @@ Item {
         property string buf: ""
         property int startedTurn: 0
         property bool startedMidTurn: false
-        command: ["curl", ...root._transportArgs, "-sS", "--max-time", "2", root._baseUrl + "/conversations/current"]
+        property int convId: 0
+        command: ["curl", ...root._transportArgs, "-sS", "--max-time", "2",
+                  root._baseUrl + "/conversations/" + (convId > 0 ? convId : "current")]
 
         stdout: SplitParser { onRead: data => { loadCurrentProcess.buf += data } }
         onRunningChanged: { if (running) { buf = ""; startedTurn = root.turnSeq; startedMidTurn = root.streaming } }
@@ -708,23 +717,31 @@ Item {
         running: false
         property string payload: ""
         property int startedId: 0
-        // -f: without it a 400 exits 0 and the read-back lands on whichever chat the server still has open.
+        property bool showing: false
+        property bool startedShowing: false
+        property int startedTurn: 0
+        // -f: without it a 400 exits 0 and the failed open is never reported.
         command: ["curl", ...root._transportArgs, "-sS", "-f", "--max-time", "2", "-X", "POST",
                   root._baseUrl + "/conversations/" + payload + "/select"]
 
         // Quickshell reruns a busy Process with the newest payload, so match the id this run sent.
-        onRunningChanged: { if (running) startedId = parseInt(payload) }
+        onRunningChanged: { if (running) { startedId = parseInt(payload); startedShowing = showing; startedTurn = root.turnSeq } }
 
         onExited: (exitCode) => {
             if (exitCode === 0) {
-                loadCurrentProcess.running = true
+                root.readConversation(selectConvProcess.startedId)
                 return
             }
             const curlHttpError = 22
             const refused = exitCode === curlHttpError
             // A refused id is almost always a row deleted elsewhere, so the list is stale too.
             if (refused) root.refreshConversations()
-            root.failOpening(selectConvProcess.startedId, refused ? "the backend refused it" : "connection failed")
+            const reason = refused ? "the backend refused it" : "connection failed"
+            if (selectConvProcess.startedShowing) {
+                if (selectConvProcess.startedTurn === root.turnSeq && !root.streaming) root.turnFailure = "Couldn't open the chat: " + reason
+                return
+            }
+            root.failOpening(selectConvProcess.startedId, reason)
         }
     }
 
@@ -759,7 +776,7 @@ Item {
                 root.currentConvId = newCurrent
                 root.messages = []
                 if (newCurrent !== 0) {
-                    loadCurrentProcess.running = true
+                    root.readConversation(newCurrent)
                 } else {
                     if (root.defaultModel !== "") root.currentModel = root.defaultModel
                     root.currentThinking = false
