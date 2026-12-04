@@ -55,6 +55,11 @@ Item {
 
     readonly property var selectedEntry: categoryById(frame.selectedCategory)
 
+    function typingInField() {
+        const item = surface.Window.activeFocusItem
+        return !!item && item !== searchInput && item.cursorPosition !== undefined
+    }
+
     function selectCategoryAt(offset) {
         const ids = frame.categories.map(c => c.id)
         const at = ids.indexOf(frame.selectedCategory)
@@ -75,10 +80,10 @@ Item {
                 if (surface.activeFocus) Qt.quit()
                 else surface.forceActiveFocus()
                 event.accepted = true
-            } else if (event.key === Qt.Key_Down) {
+            } else if (event.key === Qt.Key_Down && !frame.typingInField()) {
                 frame.selectCategoryAt(1)
                 event.accepted = true
-            } else if (event.key === Qt.Key_Up) {
+            } else if (event.key === Qt.Key_Up && !frame.typingInField()) {
                 frame.selectCategoryAt(-1)
                 event.accepted = true
             } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
