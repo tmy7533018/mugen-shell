@@ -332,7 +332,7 @@ Rectangle {
         id: reloadTimer
         // Wait for mugen-ai to come back up and re-handshake its MCP servers.
         interval: 4000
-        onTriggered: if (!section.dirty) loadConfigProcess.running = true
+        onTriggered: (section.dirty ? loadStatusProcess : loadConfigProcess).running = true
     }
 
     AiCall {
