@@ -401,7 +401,7 @@ func (s *Store) MessageStamp(convID int64) (count, last int64, err error) {
 
 func (s *Store) ListMessages(convID int64) ([]Message, error) {
 	rows, err := s.db.Query(
-		`SELECT id, role, content, attachments, tool_calls, created_at FROM messages WHERE conversation_id = ? ORDER BY created_at ASC, id ASC`,
+		`SELECT id, role, content, attachments, tool_calls, created_at FROM messages WHERE conversation_id = ? ORDER BY id ASC`,
 		convID,
 	)
 	if err != nil {
