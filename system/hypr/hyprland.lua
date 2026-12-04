@@ -31,7 +31,9 @@ hl.workspace_rule({ workspace = "2", persistent = true })
 hl.env("XDG_CURRENT_DESKTOP", "Hyprland")
 -- Prepend flatpak exports to the inherited value instead of replacing it —
 -- clobbering XDG_DATA_DIRS hides every .desktop entry on NixOS.
-local flatpakShare = HOME .. "/.local/share/flatpak/exports/share:/var/lib/flatpak/exports/share"
+local dataHome = os.getenv("XDG_DATA_HOME")
+if not dataHome or dataHome == "" then dataHome = HOME .. "/.local/share" end
+local flatpakShare = dataHome .. "/flatpak/exports/share:/var/lib/flatpak/exports/share"
 local dataDirs = os.getenv("XDG_DATA_DIRS") or "/usr/local/share:/usr/share"
 -- hl.env setenv's our own process too, so a reload would prepend a second copy.
 if not dataDirs:find(flatpakShare, 1, true) then
