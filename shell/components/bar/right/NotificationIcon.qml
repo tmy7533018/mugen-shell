@@ -24,8 +24,8 @@ Item {
     SequentialAnimation on highlightPulse {
         id: unreadPulse
         loops: Animation.Infinite
-        running: notificationIconContainer.hasUnreadNotifications && !notificationMouseArea.containsMouse
-        paused: unreadPulse.running && !Theme.Motion.ambient
+        running: notificationIconContainer.hasUnreadNotifications
+        paused: unreadPulse.running && (!Theme.Motion.ambient || notificationMouseArea.containsMouse)
 
         NumberAnimation { from: 0.0; to: 1.0; duration: 1200; easing.type: Easing.InOutSine }
         NumberAnimation { from: 1.0; to: 0.0; duration: 1200; easing.type: Easing.InOutSine }
