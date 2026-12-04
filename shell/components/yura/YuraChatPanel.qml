@@ -371,10 +371,12 @@ PanelWindow {
                 }
 
                 onSidebarCollapsedChanged: {
-                    yuraState.sidebarCollapsed = sidebarCollapsed
-                    if (chatWindow.settingsManager) {
-                        chatWindow.settingsManager.yuraSidebarCollapsed = sidebarCollapsed
-                        chatWindow.settingsManager.saveSettings()
+                    const collapsed = sidebarCollapsed
+                    const settings = chatWindow.settingsManager
+                    yuraState.sidebarCollapsed = collapsed
+                    if (settings && settings.yuraSidebarCollapsed !== collapsed) {
+                        settings.yuraSidebarCollapsed = collapsed
+                        settings.saveSettings()
                     }
                 }
             }
