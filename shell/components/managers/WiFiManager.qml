@@ -4,6 +4,7 @@ import Quickshell.Io
 QtObject {
     id: wifiManager
 
+    readonly property var cLocaleEnv: ({ "LC_ALL": "C" })
     property bool isPowered: true
     property bool isConnected: false
     property string currentSsid: "Not Connected"
@@ -76,10 +77,10 @@ QtObject {
         // environment and only ever reaches nmcli via passwd-file, never as one of its own args.
         if (password.length > 0) {
             const saved = savedNetworks.find(p => p.ssid === ssid && p.keyMgmt !== "")
-            connectToNetworkProcess.environment = ({ "MUGEN_WIFI_PSK": password })
+            connectToNetworkProcess.environment = ({ "MUGEN_WIFI_PSK": password, "LC_ALL": "C" })
             connectToNetworkProcess.command = [
                 "bash", "-c",
-                "export LANG=C; set -e; tmp=$(mktemp); trap 'rm -f \"$tmp\"' EXIT; " +
+                "set -e; tmp=$(mktemp); trap 'rm -f \"$tmp\"' EXIT; " +
                 "printf '802-11-wireless-security.psk:%s\\n' \"$MUGEN_WIFI_PSK\" > \"$tmp\"; " +
                 // Reuse an existing profile so its custom settings (e.g. a static IP) survive.
                 "uuid=$2; if [ -z \"$uuid\" ] || ! nmcli connection show uuid \"$uuid\" >/dev/null 2>&1; then " +
@@ -89,10 +90,10 @@ QtObject {
                 "bash", ssid, saved ? saved.uuid : ""
             ]
         } else {
-            connectToNetworkProcess.environment = ({})
+            connectToNetworkProcess.environment = cLocaleEnv
             connectToNetworkProcess.command = [
                 "bash", "-c",
-                "LANG=C nmcli dev wifi connect \"$1\"",
+                "nmcli dev wifi connect \"$1\"",
                 "bash", ssid
             ]
         }
@@ -200,6 +201,7 @@ QtObject {
 
     property Process savedNetworkProcess: Process {
         running: false
+        environment: wifiManager.cLocaleEnv
         property string errorData: ""
         stderr: SplitParser { onRead: data => { savedNetworkProcess.errorData += data } }
         onExited: (code, status) => {
