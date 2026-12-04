@@ -161,12 +161,13 @@ pac_install() {
   as_root "install ${want[*]}" pacman -S --needed --noconfirm "${want[@]}"
 }
 
-# A fresh PKGDEST per build: a glob over the checkout would also pick up packages left by an older pkgver.
+# A fresh PKGDEST per build keeps makepkg.conf's PKGDEST and the checkout free of build output.
 build_pkg() {
   local dir=$1; shift
-  local dest; dest=$(mktemp -d)
+  local dest pkgs; dest=$(mktemp -d)
   (cd "$repo/arch/$dir" && PKGDEST=$dest makepkg "$@")
-  as_root "install $dir" pacman -U --noconfirm "$dest"/*.pkg.tar.zst
+  mapfile -t pkgs < <(cd "$repo/arch/$dir" && PKGDEST=$dest makepkg --packagelist)
+  as_root "install $dir" pacman -U --noconfirm "${pkgs[@]}"
   rm -rf "$dest"
 }
 
