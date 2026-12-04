@@ -28,7 +28,7 @@ QtObject {
             return termPrefix.concat([
                 "sh", "-c",
                 "if ! command -v pacman >/dev/null 2>&1; then "
-                    + "echo 'No system package manager found — on NixOS, remove the app from your Nix config instead.'; "
+                    + "echo 'pacman not found. Remove the app with your package manager (on NixOS, from your Nix config).'; "
                     + "echo \"  Entry: $1\"; "
                     + "else "
                     + "pkg=$(pacman -Qoq -- \"$1\" 2>/dev/null); "
