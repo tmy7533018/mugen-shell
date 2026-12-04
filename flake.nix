@@ -103,7 +103,7 @@
         pkgs = nixpkgs.legacyPackages.${system};
       in
       {
-        # Nothing else reaches SETUP's standalone home-manager route, so a break there goes unnoticed.
+        # flake check only evaluates the configurations, so nothing else would notice a QML module missing from the session's import path.
         checks = nixpkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux (
           let
             standaloneHm = (home-manager.lib.homeManagerConfiguration {
