@@ -198,7 +198,9 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 
 	persistOnError := func(errMsg string) {
 		if sideEffected {
-			_ = s.history.AddAssistantTo(convID, history.MarkInterrupted(fullResponse), history.EncodeToolRecords(turnToolCalls))
+			if err := s.history.AddAssistantTo(convID, history.MarkInterrupted(fullResponse), history.EncodeToolRecords(turnToolCalls)); err != nil {
+				fmt.Fprintf(os.Stderr, "history: persist assistant row for conv %d: %v\n", convID, err)
+			}
 			s.events.broadcast("conversations", nil)
 			s.events.broadcast("messages", map[string]any{"conversation_id": convID})
 		} else {
@@ -267,7 +269,9 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 		if len(iterToolCalls) == 0 {
 			// Tool calls already had their side effects, so an empty final answer still needs a row.
 			if fullResponse != "" || len(turnToolCalls) > 0 {
-				_ = s.history.AddAssistantTo(convID, fullResponse, history.EncodeToolRecords(turnToolCalls))
+				if err := s.history.AddAssistantTo(convID, fullResponse, history.EncodeToolRecords(turnToolCalls)); err != nil {
+					fmt.Fprintf(os.Stderr, "history: persist assistant row for conv %d: %v\n", convID, err)
+				}
 				s.events.broadcast("conversations", nil)
 				s.events.broadcast("messages", map[string]any{"conversation_id": convID})
 				if isFirstExchange && fullResponse != "" {
