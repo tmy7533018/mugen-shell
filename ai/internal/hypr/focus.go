@@ -153,7 +153,7 @@ const launchVerdictWait = 2 * time.Second
 
 // Detached so the app outlives the short-lived process that asked for it.
 func launch(desktopEntry string) error {
-	cmd := exec.Command("gtk-launch", desktopEntry)
+	cmd := exec.Command("gtk-launch", "--", desktopEntry)
 	cmd.SysProcAttr = detachedAttr()
 	if err := cmd.Start(); err != nil {
 		return err
