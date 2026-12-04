@@ -72,9 +72,19 @@
 # [tools]
 #   # Categories of tools to hide from Yura (audio / music / brightness /
 #   # theme / wallpaper / notification / timer / calendar / panel / app /
-#   # memory). Edit via Settings → AI / Yura → Tool categories. Disabling
+#   # memory / weather). Edit via Settings → AI / Yura → Tool categories. Disabling
 #   # "memory" also stops saved memories from being shown to the model.
 #   disabled_categories = []
+
+# [tools.context_filter]
+#   # Narrow each turn's tool list for local models; unsure means all tools
+#   # are sent. Without the embedding model it falls back to keywords only.
+#   enabled = true
+#   apply_to_remote = false   # true = filter for cloud providers too
+#   embed_model = "bge-m3"
+#   top_k = 4
+#   min_score = 0.4
+#   always_include = ["panel", "memory"]
 
 # [history]
 #   # Auto-delete conversations idle longer than this many days, pruned when
@@ -137,3 +147,19 @@
 #   command = "npx"
 #   args = ["-y", "@modelcontextprotocol/server-github"]
 #   env = { GITHUB_TOKEN = "${GITHUB_TOKEN}" }   # ${VAR} from ~/.config/mugen-ai/.env
+
+# [mcp.servers.remote]
+#   url = "https://example.com/mcp"   # Streamable HTTP; wins over `command`
+
+# [mcp_expose]
+#   # Serve mugen-ai's own tools as an MCP server. Tools in `categories`
+#   # are exposed including writes, and external clients skip Yura's
+#   # approval prompt.
+#   enabled = false
+#   readonly = true   # every read-only tool; false = only `categories`
+#   categories = []
+
+# [logging]
+#   # Write every tool call and its arguments to
+#   # $XDG_STATE_HOME/mugen-ai/audit.log as JSONL. false records nothing.
+#   audit = true
