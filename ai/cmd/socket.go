@@ -46,11 +46,15 @@ func listenSocket(path string) (net.Listener, error) {
 
 // A leftover socket must go, but one that still answers belongs to a live instance.
 func clearStaleSocket(path string) error {
-	if _, err := os.Stat(path); err != nil {
+	info, err := os.Stat(path)
+	if err != nil {
 		if os.IsNotExist(err) {
 			return nil
 		}
 		return err
+	}
+	if info.Mode().Type()&os.ModeSocket == 0 {
+		return fmt.Errorf("%s exists and is not a socket", path)
 	}
 	conn, err := net.DialTimeout("unix", path, 500*time.Millisecond)
 	if err == nil {
