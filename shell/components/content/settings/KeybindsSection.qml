@@ -52,7 +52,7 @@ Rectangle {
         { id: "launcher", label: "App launcher", sections: [
             { name: "App Launcher", rows: [
                 { keys: "Type", desc: "Search apps" },
-                { keys: "←→↑↓ / hjkl", desc: "Navigate grid" },
+                { keys: "←→↑↓", desc: "Navigate grid" },
                 { keys: "Tab", desc: "Cycle apps" },
                 { keys: "Enter", desc: "Launch app" },
                 { keys: "Right-click / Menu", desc: "Context menu" }

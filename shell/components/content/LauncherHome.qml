@@ -198,16 +198,16 @@ Item {
         } else if (event.key === Qt.Key_Escape) {
             home.closeRequested()
             event.accepted = true
-        } else if (event.key === Qt.Key_Left || event.key === Qt.Key_H) {
+        } else if (event.key === Qt.Key_Left) {
             moveFlat(-1)
             event.accepted = true
-        } else if (event.key === Qt.Key_Right || event.key === Qt.Key_L) {
+        } else if (event.key === Qt.Key_Right) {
             moveFlat(1)
             event.accepted = true
-        } else if (event.key === Qt.Key_Up || event.key === Qt.Key_K) {
+        } else if (event.key === Qt.Key_Up) {
             if (!moveUp()) home.leaveToSearch()
             event.accepted = true
-        } else if (event.key === Qt.Key_Down || event.key === Qt.Key_J) {
+        } else if (event.key === Qt.Key_Down) {
             moveDown()
             event.accepted = true
         } else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {

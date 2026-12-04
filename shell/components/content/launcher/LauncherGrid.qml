@@ -50,7 +50,7 @@ GridView {
         } else if (event.key === Qt.Key_Escape) {
             grid.closeRequested()
             event.accepted = true
-        } else if (event.key === Qt.Key_Left || event.key === Qt.Key_H) {
+        } else if (event.key === Qt.Key_Left) {
             if (grid.currentIndex > 0) {
                 grid.currentIndex--
                 grid.positionViewAtIndex(grid.currentIndex, GridView.Visible)
@@ -59,7 +59,7 @@ GridView {
                 grid.positionViewAtIndex(grid.currentIndex, GridView.Visible)
             }
             event.accepted = true
-        } else if (event.key === Qt.Key_Right || event.key === Qt.Key_L) {
+        } else if (event.key === Qt.Key_Right) {
             if (grid.currentIndex < grid.count - 1) {
                 grid.currentIndex++
                 grid.positionViewAtIndex(grid.currentIndex, GridView.Visible)
@@ -68,7 +68,7 @@ GridView {
                 grid.positionViewAtIndex(grid.currentIndex, GridView.Visible)
             }
             event.accepted = true
-        } else if (event.key === Qt.Key_Up || event.key === Qt.Key_K) {
+        } else if (event.key === Qt.Key_Up) {
             if (grid.currentIndex >= Math.floor(grid.width / grid.cellWidth)) {
                 grid.currentIndex -= Math.floor(grid.width / grid.cellWidth)
                 grid.positionViewAtIndex(grid.currentIndex, GridView.Visible)
@@ -76,7 +76,7 @@ GridView {
                 grid.upToSearch()
             }
             event.accepted = true
-        } else if (event.key === Qt.Key_Down || event.key === Qt.Key_J) {
+        } else if (event.key === Qt.Key_Down) {
             let colsPerRow = Math.floor(grid.width / grid.cellWidth)
             if (grid.currentIndex < 0 && grid.count > 0) {
                 grid.currentIndex = 0
