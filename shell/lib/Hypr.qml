@@ -148,7 +148,10 @@ Item {
     // Argv prefix for callers building their own execDetached argv with positional args.
     function terminalArgvPrefix(terminalCmd) {
         let bin = root._terminalBin(terminalCmd)
+        if (root.hasXdgTerminalExec && bin === root.defaultTerminal) return ["xdg-terminal-exec"]
         let flag = root._terminalFlag(terminalCmd)
-        return flag.length > 0 ? [bin].concat(flag.split(/\s+/)) : [bin]
+        let launch = flag.length > 0 ? [bin].concat(flag.split(/\s+/)) : [bin]
+        let guard = "command -v \"$1\" >/dev/null 2>&1 || { command -v notify-send >/dev/null 2>&1 && notify-send -a mugen-shell Launcher \"Terminal not found: $1\"; exit 1; }; exec \"$@\""
+        return ["sh", "-c", guard, "sh"].concat(launch)
     }
 }
