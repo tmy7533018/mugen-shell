@@ -63,12 +63,17 @@ func Focus(ctx context.Context, desktopEntry string) (bool, error) {
 	}
 
 	for _, c := range windows {
+		if term == strings.ToLower(c.Class) || term == strings.ToLower(c.InitialClass) {
+			return true, focusWindow(ctx, c.Address, c.Floating)
+		}
+	}
+
+	for _, c := range windows {
 		cls := strings.ToLower(c.Class)
 		initial := strings.ToLower(c.InitialClass)
 
-		if term == cls || term == initial ||
-			// An empty class is a substring of everything, so it would swallow the match.
-			(cls != "" && (strings.Contains(cls, term) || wrapsClass(term, cls))) ||
+		// An empty class is a substring of everything, so it would swallow the match.
+		if (cls != "" && (strings.Contains(cls, term) || wrapsClass(term, cls))) ||
 			(initial != "" && (strings.Contains(initial, term) || wrapsClass(term, initial))) {
 			return true, focusWindow(ctx, c.Address, c.Floating)
 		}
