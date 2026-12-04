@@ -229,6 +229,8 @@ Item {
     }
 
     function skipEntry() {
+        morphEntry.stop()
+        scaleEntry.stop()
         morphProgress = 1
         dimProgress = 1
         contentFade = 1
@@ -255,8 +257,6 @@ Item {
     // Held so the unlock reads on the orb before the geometry moves.
     onUnlockingChanged: {
         if (!unlocking) return
-        morphEntry.stop()
-        scaleEntry.stop()
         // startExit swaps the geometry assuming the entry finished, so settle it first.
         skipEntry()
         orb.startBloom()
