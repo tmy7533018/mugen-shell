@@ -52,7 +52,7 @@ Rectangle {
         stdout: SplitParser { onRead: data => loadProcess.buf += data }
         onRunningChanged: { if (running) buf = "" }
         onExited: (exitCode) => {
-            if (exitCode !== 0) { loadRetry.restart(); return }
+            if (exitCode !== 0) { section.statusText = "load failed"; loadRetry.restart(); return }
             try {
                 let obj = JSON.parse(loadProcess.buf)
                 let cfg = obj.config || {}
