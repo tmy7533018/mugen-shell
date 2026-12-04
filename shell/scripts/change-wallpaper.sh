@@ -203,8 +203,6 @@ mpv_ipc_send() {
   local payload="$1"
   if command -v socat >/dev/null 2>&1; then
     printf '%s\n' "$payload" | socat - UNIX-CONNECT:"$MPV_SOCKET" 2>/dev/null
-  elif command -v nc >/dev/null 2>&1; then
-    printf '%s\n' "$payload" | nc -U "$MPV_SOCKET" 2>/dev/null
   else
     return 1
   fi
