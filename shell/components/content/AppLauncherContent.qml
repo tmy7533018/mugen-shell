@@ -686,8 +686,15 @@ FocusScope {
                     onActivity: root.modeManager.bump()
 
                     onSearchTextChanged: (text) => {
+                        const homeFlips = (root.searchText.trim() === "") !== (text.trim() === "")
                         root.searchText = text
-                        filterDebounceTimer.restart()
+                        // isHome follows searchText at once, so a debounced filter would show Home's list in the search grid.
+                        if (homeFlips) {
+                            filterDebounceTimer.stop()
+                            root.filterApps()
+                        } else {
+                            filterDebounceTimer.restart()
+                        }
                         root.modeManager.bump()
                         appGrid.userInteracted = false
                         appGrid.currentIndex = -1
