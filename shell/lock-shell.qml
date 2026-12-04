@@ -724,36 +724,11 @@ ShellRoot {
                 }
             }
 
-            Item {
-                anchors.fill: parent
-                focus: true
-
-                Keys.onPressed: event => {
-                    event.accepted = true
-                    switch (event.key) {
-                    case Qt.Key_Return:
-                    case Qt.Key_Enter:
-                        root.submit()
-                        return
-                    case Qt.Key_Backspace:
-                        if (event.modifiers & Qt.ControlModifier) root.clearPassword()
-                        else root.eraseCharacter()
-                        return
-                    case Qt.Key_Escape:
-                        root.clearPassword()
-                        return
-                    }
-                    if (event.modifiers & Qt.ControlModifier) {
-                        if (event.key === Qt.Key_U || event.key === Qt.Key_W)
-                            root.clearPassword()
-                        return
-                    }
-                    if (event.text.length > 0 && event.text.charCodeAt(0) >= 0x20
-                        && event.text.charCodeAt(0) !== 0x7f)
-                        root.typeCharacter(event.text)
-                }
-
-                Component.onCompleted: forceActiveFocus()
+            Lock.LockPasswordInput {
+                onTyped: committed => root.typeCharacter(committed)
+                onEraseRequested: root.eraseCharacter()
+                onClearRequested: root.clearPassword()
+                onSubmitRequested: root.submit()
             }
         }
     }
