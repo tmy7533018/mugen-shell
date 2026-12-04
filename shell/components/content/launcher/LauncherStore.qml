@@ -62,7 +62,8 @@ QtObject {
 
     function renamedGroups(id, name) {
         let trimmed = (name || "").trim()
-        if (trimmed === "") return null
+        let current = findGroup(id)
+        if (trimmed === "" || !current || current.name === trimmed) return null
         return groups.map(g => ({ id: g.id, name: g.id === id ? trimmed : g.name, items: g.items }))
     }
 
