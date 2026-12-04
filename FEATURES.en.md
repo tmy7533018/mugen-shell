@@ -104,7 +104,7 @@ The details behind each item in the [README](README.en.md) feature list.
 
 ## Yura
 
-An assistant for the small things on your desktop: it suits working mugen-shell and quick errands rather than heavy work. You can talk to it from the input row in the bar, the chat panel, or a terminal (`mugen-ai chat`).
+An assistant for the small things on your desktop: it suits working mugen-shell and quick errands rather than heavy work. You can talk to it from the input row in the bar or the chat panel.
 
 - Models: local models through Ollama, Claude, Gemini, any OpenAI-compatible API; switch mid-conversation
 - Desktop control: "set volume to 30" or "start a 5 minute timer" changes the volume or starts the timer; it can also open apps you have allowed

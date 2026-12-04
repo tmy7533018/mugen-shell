@@ -59,7 +59,6 @@ func Open(path string) (*Store, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, fmt.Errorf("mkdir state: %w", err)
 	}
-	// `mugen-ai chat` opens this alongside a running serve, and the default is 0.
 	db, err := sql.Open("sqlite", path+"?_pragma=foreign_keys(1)&_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)")
 	if err != nil {
 		return nil, fmt.Errorf("open sqlite: %w", err)
@@ -328,7 +327,6 @@ func (s *Store) DeleteAllConversations() error {
 	return nil
 }
 
-// Stays in WAL because leaving it fails while `mugen-ai chat` has the database open.
 func (s *Store) compact() error {
 	if _, err := s.db.Exec(`VACUUM`); err != nil {
 		return err
@@ -392,11 +390,6 @@ func (s *Store) AppendMessage(convID int64, role, content string, attachments []
 		return 0, err
 	}
 	return id, tx.Commit()
-}
-
-func (s *Store) MessageStamp(convID int64) (count, last int64, err error) {
-	err = s.db.QueryRow(`SELECT COUNT(*), COALESCE(MAX(id), 0) FROM messages WHERE conversation_id = ?`, convID).Scan(&count, &last)
-	return
 }
 
 func (s *Store) ListMessages(convID int64) ([]Message, error) {

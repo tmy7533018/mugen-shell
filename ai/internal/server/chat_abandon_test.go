@@ -202,12 +202,12 @@ func (p *interleavedProvider) Chat(_ context.Context, _ string, _ []provider.Mes
 	return errors.New("upstream 529")
 }
 
-// Another turn or the CLI can write into the new conversation before this turn fails, and that row must keep it.
+// Another turn or process can write into the new conversation before this turn fails, and that row must keep it.
 func TestChatFailedFirstTurnKeepsAConversationSomeoneElseWroteTo(t *testing.T) {
 	p := &interleavedProvider{}
 	s, st := newChatServer(t, p)
 	p.during = func() {
-		if _, err := st.AppendMessage(s.history.ConvID(), "user", "from the cli", nil, ""); err != nil {
+		if _, err := st.AppendMessage(s.history.ConvID(), "user", "from elsewhere", nil, ""); err != nil {
 			t.Error(err)
 		}
 	}
@@ -220,7 +220,7 @@ func TestChatFailedFirstTurnKeepsAConversationSomeoneElseWroteTo(t *testing.T) {
 	if err != nil || len(convs) != 1 {
 		t.Fatalf("conversations = %+v (%v), want the one the other writer used", convs, err)
 	}
-	if got := storedContents(t, st, convs[0].ID); len(got) != 1 || got[0] != "from the cli" {
+	if got := storedContents(t, st, convs[0].ID); len(got) != 1 || got[0] != "from elsewhere" {
 		t.Errorf("stored %q, want only the other writer's row", got)
 	}
 	if cur := s.history.ConvID(); cur != convs[0].ID {

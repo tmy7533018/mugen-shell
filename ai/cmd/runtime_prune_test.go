@@ -9,11 +9,29 @@ import (
 	"github.com/tmy7533018/mugen-ai/internal/store"
 )
 
-func TestOnlyServePrunesHistory(t *testing.T) {
-	for _, tc := range []struct {
-		prune bool
-		want  int
-	}{{false, 1}, {true, 0}} {
+// Desktop state must stay off: its calendar gather execs selfPath(), which here is this test binary.
+func sandboxRuntime(t *testing.T) {
+	t.Helper()
+	dir := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", dir)
+	t.Setenv("XDG_STATE_HOME", dir)
+	t.Setenv("XDG_DATA_HOME", dir)
+	t.Setenv("XDG_RUNTIME_DIR", t.TempDir())
+	for _, v := range []string{"ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY"} {
+		t.Setenv(v, "")
+	}
+	confDir := filepath.Join(dir, "mugen-ai")
+	if err := os.MkdirAll(confDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	toml := "[provider.ollama]\nhost = \"http://127.0.0.1:1\"\n\n[context]\ndesktop_state = false\n"
+	if err := os.WriteFile(filepath.Join(confDir, "config.toml"), []byte(toml), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestServePrunesHistory(t *testing.T) {
+	{
 		sandboxRuntime(t)
 		confPath := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "mugen-ai", "config.toml")
 		f, err := os.OpenFile(confPath, os.O_APPEND|os.O_WRONLY, 0o600)
@@ -43,13 +61,13 @@ func TestOnlyServePrunesHistory(t *testing.T) {
 		}
 		db.Close()
 
-		rt, err := loadRuntimeContext("test-model", "", tc.prune)
+		rt, err := loadRuntimeContext("test-model", "")
 		if err != nil {
 			t.Fatal(err)
 		}
 		n, err := rt.Store.ConversationCount()
-		if err != nil || n != tc.want {
-			t.Errorf("prune=%v: %d conversations (%v), want %d", tc.prune, n, err, tc.want)
+		if err != nil || n != 0 {
+			t.Errorf("%d conversations (%v), want 0", n, err)
 		}
 		rt.MCP.Close()
 		rt.Store.Close()

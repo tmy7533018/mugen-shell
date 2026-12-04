@@ -27,13 +27,10 @@ type History struct {
 	convID       int64
 	convModel    string
 	convThinking bool
-	// Another process (the CLI) appends to the same store, so Switch compares this against it.
-	lastMsgID int64
-	msgCount  int64
-	messages  []provider.Message
-	system    string
-	max       int
-	maxTokens int
+	messages     []provider.Message
+	system       string
+	max          int
+	maxTokens    int
 }
 
 // New builds the history layer. maxTokens caps the estimated token footprint
@@ -97,8 +94,6 @@ func (h *History) switchLocked(id int64) error {
 		h.convID = 0
 		h.convModel = ""
 		h.convThinking = false
-		h.lastMsgID = 0
-		h.msgCount = 0
 		h.messages = nil
 		return nil
 	}
@@ -117,11 +112,6 @@ func (h *History) switchLocked(id int64) error {
 	} else {
 		h.convModel = ""
 		h.convThinking = false
-	}
-	h.lastMsgID = 0
-	h.msgCount = int64(len(msgs))
-	for _, m := range msgs {
-		h.lastMsgID = max(h.lastMsgID, m.ID)
 	}
 	expanded, _ := expandStored(msgs, attach.LoadBestEffort)
 	h.messages = append(h.messages[:0], expanded...)
@@ -183,16 +173,7 @@ func (h *History) Switch(id int64) error {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if id == h.convID {
-		if id == 0 {
-			return nil
-		}
-		count, last, err := h.store.MessageStamp(id)
-		if err != nil {
-			return err
-		}
-		if last == h.lastMsgID && count == h.msgCount {
-			return nil
-		}
+		return nil
 	}
 	if id != 0 {
 		conv, err := h.store.GetConversation(id)
@@ -245,8 +226,6 @@ func (h *History) AddWithAttachments(role, content, model string, thinking bool,
 	if err != nil {
 		return 0, err
 	}
-	h.lastMsgID = msgID
-	h.msgCount++
 	h.messages = append(h.messages, provider.Message{
 		Role:    role,
 		Content: att.Prompt(content),
@@ -268,8 +247,6 @@ func (h *History) AddAssistantTo(convID int64, content, toolCalls string) error 
 		return err
 	}
 	if convID == h.convID {
-		h.lastMsgID = msgID
-		h.msgCount++
 		h.messages = append(h.messages, expandRow(msgID, "assistant", content, []byte(toolCalls), attach.Attachments{})...)
 		h.truncateLocked()
 	}
@@ -341,8 +318,6 @@ func (h *History) NewConversation(model string, thinking bool) (int64, error) {
 	h.convID = id
 	h.convModel = model
 	h.convThinking = thinking
-	h.lastMsgID = 0
-	h.msgCount = 0
 	h.messages = h.messages[:0]
 	return id, nil
 }
@@ -374,22 +349,6 @@ func (h *History) DeleteConversation(id int64) (bool, error) {
 		return deleted, h.store.ClearCurrentConversationID()
 	}
 	return deleted, h.store.SetCurrentConversationID(newID)
-}
-
-// RestartIfGone starts a new conversation when another process deleted the current one, and reports whether it did.
-func (h *History) RestartIfGone(model string, thinking bool) (bool, error) {
-	h.mu.Lock()
-	id := h.convID
-	h.mu.Unlock()
-	if id == 0 {
-		return false, nil
-	}
-	conv, err := h.store.GetConversation(id)
-	if err != nil || conv != nil {
-		return false, err
-	}
-	_, err = h.NewConversation(model, thinking)
-	return err == nil, err
 }
 
 // DeleteConversationIfEmpty drops a conversation with no messages; unlike DeleteConversation, deleting the current one leaves none current.

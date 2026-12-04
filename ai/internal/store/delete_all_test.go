@@ -41,13 +41,13 @@ func journalMode(t *testing.T, s *Store) string {
 func TestDeleteAllWithAnotherConnectionOpen(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "history.db")
 	serve := openStore(t, path)
-	chat := openStore(t, path)
+	second := openStore(t, path)
 	seedConversation(t, serve, "hello")
 
 	if err := serve.DeleteAllConversations(); err != nil {
 		t.Fatalf("delete all with a second connection open: %v", err)
 	}
-	for name, s := range map[string]*Store{"serve": serve, "chat": chat} {
+	for name, s := range map[string]*Store{"serve": serve, "second": second} {
 		if n, err := s.ConversationCount(); err != nil || n != 0 {
 			t.Errorf("%s: count = %d, %v", name, n, err)
 		}
@@ -56,7 +56,7 @@ func TestDeleteAllWithAnotherConnectionOpen(t *testing.T) {
 		}
 	}
 	seedConversation(t, serve, "still writable")
-	seedConversation(t, chat, "still writable")
+	seedConversation(t, second, "still writable")
 }
 
 // A reader pinning the old pages can stop the compaction, but the rows are gone and that is the job.
