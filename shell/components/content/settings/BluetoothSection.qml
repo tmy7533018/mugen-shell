@@ -16,7 +16,7 @@ Rectangle {
     readonly property var paired: bluetoothManager
         ? bluetoothManager.pairedDevices.slice().sort((a, b) => (!!b.connected) - (!!a.connected)) : []
     readonly property var nearby: bluetoothManager
-        ? bluetoothManager.availableDevices.filter(d => !d.paired) : []
+        ? bluetoothManager.availableDevices.filter(d => !d.paired).map(d => ({ address: d.address, name: d.name })) : []
     readonly property string status: {
         if (!powered) return "Off"
         const names = paired.filter(d => d.connected).map(d => d.name || d.address)
@@ -29,6 +29,11 @@ Rectangle {
     radius: 20
     border.width: 1
     border.color: theme ? Qt.rgba(theme.accent.r, theme.accent.g, theme.accent.b, 0.2) : Qt.rgba(0.65, 0.55, 0.85, 0.2)
+
+    function rssiOf(address) {
+        const d = section.bluetoothManager.availableDevices.find(x => x.address === address)
+        return d ? d.rssi : 0
+    }
 
     function bump() {
         if (modeManager && modeManager.isMode("settings")) modeManager.bump()
@@ -123,8 +128,11 @@ Rectangle {
             icon: icons.bluetoothSvg
             hasError: failed
             title: modelData.name || modelData.address
-            detail: failed ? section.bluetoothManager.pairingError
-                : modelData.rssi < 0 ? "Signal " + modelData.rssi + " dBm" : "Nearby"
+            detail: {
+                if (failed) return section.bluetoothManager.pairingError
+                const rssi = section.rssiOf(modelData.address)
+                return rssi < 0 ? "Signal " + rssi + " dBm" : "Nearby"
+            }
 
             Common.ActionButton {
                 theme: section.theme
