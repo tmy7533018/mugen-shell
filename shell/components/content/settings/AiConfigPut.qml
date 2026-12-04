@@ -6,6 +6,7 @@ Process {
     required property var backend
     property string buf: ""
     property string payload: ""
+    property string errors: ""
 
     signal savedOk()
     signal saveFailed()
@@ -22,13 +23,16 @@ Process {
         root.stdinEnabled = false
     }
     stdout: SplitParser { onRead: data => root.buf += data }
-    onRunningChanged: { if (running) buf = "" }
+    stderr: SplitParser { onRead: data => root.errors += data + "\n" }
+    onRunningChanged: { if (running) { buf = ""; errors = "" } }
     onExited: (exitCode) => {
         // The onStarted assignment severs the binding, so re-arm or the next save never closes stdin.
         root.stdinEnabled = true
         if (exitCode === 0 && root.buf.indexOf("saved") >= 0)
             root.savedOk()
-        else
+        else {
+            console.warn("AiConfigPut: PUT /config failed (exit " + exitCode + "):", root.errors.trim())
             root.saveFailed()
+        }
     }
 }

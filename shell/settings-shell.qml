@@ -198,6 +198,8 @@ ShellRoot {
         id: applyBlurProcess
         command: []
         running: false
+        stderr: SplitParser { onRead: data => console.warn("blur.sh: " + data) }
+        onExited: (exitCode) => { if (exitCode !== 0) console.warn("blur.sh apply failed (exit " + exitCode + ")") }
     }
 
     Timer {
