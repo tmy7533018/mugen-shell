@@ -5,11 +5,12 @@ local HOME = os.getenv("HOME")
 local configHome = MUGEN_CONFIG_HOME or (HOME .. "/.config")
 
 -- Loaded before the app choices below so keybind-overrides.lua's `apps` table can win.
-local overridesFile = {}
-do
-    local ok, loaded = pcall(dofile, configHome .. "/hypr/configs/keybind-overrides.lua")
-    if ok and type(loaded) == "table" then overridesFile = loaded end
+local loadOverrides = MUGEN_LOAD_OVERRIDES or function(path)
+    local ok, loaded = pcall(dofile, path)
+    return ok and loaded or nil
 end
+local overridesFile = loadOverrides(configHome .. "/hypr/configs/keybind-overrides.lua")
+if type(overridesFile) ~= "table" then overridesFile = {} end
 local appOverrides = type(overridesFile.apps) == "table" and overridesFile.apps or {}
 local keyOverrides = type(overridesFile.keys) == "table" and overridesFile.keys or {}
 
