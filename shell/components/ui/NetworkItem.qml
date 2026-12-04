@@ -359,10 +359,8 @@ Rectangle {
         }
 
         onPressed: (mouse) => {
-            let chevronX = parent.width - 32
-            if (mouse.x >= chevronX) {
-                mouse.accepted = false
-            }
+            const p = networkMouseArea.mapToItem(chevronMouseArea, mouse.x, mouse.y)
+            if (chevronMouseArea.contains(p)) mouse.accepted = false
         }
 
         onClicked: {
