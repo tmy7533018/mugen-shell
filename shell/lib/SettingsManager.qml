@@ -542,20 +542,25 @@ QtObject {
     }
 
     property Process resetProcess: Process {
+        id: resetProc
         command: []
         running: false
+        property string errors: ""
+        onRunningChanged: if (running) errors = ""
 
         stdout: SplitParser {
             onRead: data => {}
         }
 
         stderr: SplitParser {
-            onRead: data => {}
+            onRead: data => resetProc.errors += data + "\n"
         }
 
         onExited: (exitCode) => {
             if (exitCode === 0) {
                 loadSettings()
+            } else {
+                console.warn("SettingsManager: resetting", settingsManager.userSettingsFile, "failed (exit " + exitCode + "):", errors.trim())
             }
         }
     }
