@@ -119,6 +119,7 @@ ShellRoot {
 
     // The lock can outlast midnight, so the grid reloads off the clock tick.
     function reloadCalendar() {
+        if (!settingsManager.lockShowEvents) return
         const key = Qt.formatDate(today, "yyyy-MM-dd")
         if (key === calendarDay || calendarProcess.running) return
         const minute = Math.floor(today.getTime() / 60000)
