@@ -383,6 +383,12 @@ QtObject {
                             bluetoothManager.fetchDeviceName(address)
                         })
                     }
+                } else if (nameProperty && !nameProperty[1].match(/^[0-9A-Fa-f]{2}(?:[:-][0-9A-Fa-f]{2}){5}$/)) {
+                    const known = bluetoothScanProcess.devices.find(dev => dev.address === address)
+                    if (known && known.name === address) {
+                        known.name = nameProperty[1]
+                        bluetoothManager.availableDevices = bluetoothScanProcess.devices.slice()
+                    }
                 }
                 bluetoothManager.applyRssi(address, trimmed)
                 return true
