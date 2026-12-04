@@ -122,6 +122,8 @@ Rectangle {
         serviceRestartProcess.running = true
     }
 
+    function pickTone(tone) { if (loaded) formTone = tone }
+
     function reload() { loadProcess.running = true }
 
     // The usual failure is mugen-ai restarting after another section's save, so a retry lands within seconds.
@@ -207,6 +209,7 @@ Rectangle {
                     anchors.fill: parent
                     anchors.leftMargin: 8
                     anchors.rightMargin: 8
+                    readOnly: !section.loaded
                     text: section.formName
                     color: section.theme ? section.theme.textPrimary : Qt.rgba(0.91, 0.91, 0.94, 0.9)
                     selectionColor: section.theme ? Qt.rgba(section.theme.glowPrimary.r, section.theme.glowPrimary.g, section.theme.glowPrimary.b, 0.4) : Qt.rgba(0.65, 0.55, 0.85, 0.4)
@@ -284,7 +287,7 @@ Rectangle {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: section.formTone = toneChip.modelData
+                            onClicked: section.pickTone(toneChip.modelData)
                         }
                     }
                 }
@@ -304,6 +307,7 @@ Rectangle {
             }
             onFilterEdited: text => section.languageFilter = text
             onPicked: code => {
+                if (!section.loaded) return
                 section.formLanguage = code
                 section.languageDropdownOpen = false
                 section.languageFilter = ""
@@ -338,6 +342,7 @@ Rectangle {
 
                 TextArea {
                     id: promptInput
+                    readOnly: !section.loaded
                     text: section.formSystemPrompt
                     color: section.theme ? section.theme.textPrimary : Qt.rgba(0.91, 0.91, 0.94, 0.9)
                     selectionColor: section.theme ? Qt.rgba(section.theme.glowPrimary.r, section.theme.glowPrimary.g, section.theme.glowPrimary.b, 0.4) : Qt.rgba(0.65, 0.55, 0.85, 0.4)
