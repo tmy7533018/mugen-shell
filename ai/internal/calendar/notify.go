@@ -63,7 +63,11 @@ func Notify(now time.Time) error {
 		if e.ID == "" || e.Title == "" {
 			continue
 		}
-		key := e.Date + ":" + e.ID
+		dayKey := e.Date + ":" + e.ID
+		key := dayKey
+		if e.Time != "" {
+			key += ":" + e.Time
+		}
 		if fired[key] {
 			continue
 		}
@@ -79,7 +83,7 @@ func Notify(now time.Time) error {
 		}
 		// The login catch-up runs before the shell serves notifications, so a failure stays due for the next run.
 		if send("Mugen Calendar", body) {
-			added = append(added, key)
+			added = append(added, dayKey, key)
 		}
 	}
 
