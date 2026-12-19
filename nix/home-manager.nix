@@ -185,7 +185,6 @@ in
           ugrep
           zsh-syntax-highlighting
           zsh-autosuggestions
-          zsh-history-substring-search
         ]
       )
       # Ungated: the music module shells out to `mugen-ai art` regardless.

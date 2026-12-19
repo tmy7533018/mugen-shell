@@ -25,7 +25,7 @@ precmd_functions+=(set_win_title)
 
 ## Plugins section: Enable fish style features
 # Both layouts appear under every prefix: nixpkgs alone uses each for a different plugin.
-for _plug in zsh-syntax-highlighting zsh-autosuggestions zsh-history-substring-search; do
+for _plug in zsh-syntax-highlighting zsh-autosuggestions; do
     for _root in /usr/share /run/current-system/sw/share $HOME/.nix-profile/share; do
         for _dir in $_root/zsh/plugins/$_plug $_root/$_plug; do
             [[ -e $_dir/$_plug.zsh ]] && { source $_dir/$_plug.zsh; break 2 }

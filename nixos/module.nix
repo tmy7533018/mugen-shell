@@ -108,7 +108,6 @@ in
       environment.pathsToLink = lib.optionals cfg.zsh.enable [
         "/share/zsh-syntax-highlighting"
         "/share/zsh-autosuggestions"
-        "/share/zsh-history-substring-search"
         "/share/fzf"
       ];
 
@@ -199,7 +198,6 @@ in
           ugrep
           zsh-syntax-highlighting
           zsh-autosuggestions
-          zsh-history-substring-search
         ]
       );
 

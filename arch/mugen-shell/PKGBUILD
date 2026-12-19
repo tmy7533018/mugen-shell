@@ -116,7 +116,6 @@ package_mugen-shell() {
     'ugrep: grep replacement for the packaged zsh config'
     'zsh-syntax-highlighting: for the packaged zsh config'
     'zsh-autosuggestions: for the packaged zsh config'
-    'zsh-history-substring-search: for the packaged zsh config'
   )
   local repo; repo=$(_tree)
   cd "$repo"

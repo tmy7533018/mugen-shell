@@ -9,7 +9,7 @@ aur_deps=(mpvpaper ttf-mplus-git libcava)
 default_apps=(kitty thunar firefox)
 default_app_deps=(ttf-firacode-nerd tumbler ffmpegthumbnailer gvfs)
 zsh_pkgs=(zsh starship jp2a fastfetch fzf eza bat ugrep
-          zsh-syntax-highlighting zsh-autosuggestions zsh-history-substring-search)
+          zsh-syntax-highlighting zsh-autosuggestions)
 
 assume_yes=0
 
