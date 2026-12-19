@@ -86,8 +86,8 @@ QtObject {
         }
         let json = JSON.stringify(payload, null, 2)
         // Same atomic tmp + rename as SettingsManager: a FileView watcher can read mid-truncate.
-        saveProcess.command =
-            JsonStore.atomicWriteArgv(Paths.stateDir, stateFile, json)
+        saveProcess.environment = JsonStore.atomicWriteEnv(json)
+        saveProcess.command = JsonStore.atomicWriteArgv(Paths.stateDir, stateFile)
         saveProcess.running = true
     }
 

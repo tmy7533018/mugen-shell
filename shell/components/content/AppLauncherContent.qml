@@ -959,7 +959,7 @@ FocusScope {
     Component.onDestruction: {
         let renamed = groupPanel.nameInput.activeFocus && root.shownGroupId !== ""
             ? launcherStore.renamedGroups(root.shownGroupId, groupPanel.nameInput.text) : null
-        if (renamed) Quickshell.execDetached(launcherStore.stateWriteArgv(renamed))
+        if (renamed) Quickshell.execDetached(launcherStore.stateWrite(renamed))
     }
 
     Component.onCompleted: {

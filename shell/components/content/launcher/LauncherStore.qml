@@ -96,14 +96,18 @@ QtObject {
         store.committed()
     }
 
-    function stateWriteArgv(groupList) {
+    function stateWrite(groupList) {
         let json = JSON.stringify({ favorites: Object.keys(favoritesSet), groups: groupList })
-        return Theme.JsonStore.atomicWriteArgv(
-            Theme.Paths.stateDir, Theme.Paths.stateDir + "/launcher.json", json)
+        return {
+            command: Theme.JsonStore.atomicWriteArgv(Theme.Paths.stateDir, Theme.Paths.stateDir + "/launcher.json"),
+            environment: Theme.JsonStore.atomicWriteEnv(json)
+        }
     }
 
     function saveState() {
-        saveFavoritesProcess.command = stateWriteArgv(groups)
+        const write = stateWrite(groups)
+        saveFavoritesProcess.environment = write.environment
+        saveFavoritesProcess.command = write.command
         saveFavoritesProcess.running = true
     }
 

@@ -196,8 +196,8 @@ QtObject {
         _rawSettings = merged
         let jsonString = JSON.stringify(merged, null, 2)
 
-        saveSettingsProcess.command =
-            JsonStore.atomicWriteArgv(configDir, userSettingsFile, jsonString)
+        saveSettingsProcess.environment = JsonStore.atomicWriteEnv(jsonString)
+        saveSettingsProcess.command = JsonStore.atomicWriteArgv(configDir, userSettingsFile)
         saveSettingsProcess.running = true
     }
 

@@ -33,8 +33,8 @@ QtObject {
     }
 
     function _writeThemeMode() {
-        saveThemeModeProcess.command =
-            JsonStore.atomicWriteArgv(Paths.stateDir, themeModeFile, themeMode)
+        saveThemeModeProcess.environment = JsonStore.atomicWriteEnv(themeMode)
+        saveThemeModeProcess.command = JsonStore.atomicWriteArgv(Paths.stateDir, themeModeFile)
         saveThemeModeProcess.running = true
     }
 

@@ -41,8 +41,8 @@ QtObject {
     function writeState() {
         let jsonString = JSON.stringify({ "enabled": isInhibited }, null, 2)
 
-        saveStateProcess.command =
-            Theme.JsonStore.atomicWriteArgv(Theme.Paths.stateDir, stateFile, jsonString)
+        saveStateProcess.environment = Theme.JsonStore.atomicWriteEnv(jsonString)
+        saveStateProcess.command = Theme.JsonStore.atomicWriteArgv(Theme.Paths.stateDir, stateFile)
         saveStateProcess.running = true
     }
 

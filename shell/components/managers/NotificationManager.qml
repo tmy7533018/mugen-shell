@@ -269,8 +269,8 @@ QtObject {
             appName: n.appName,
             image: persistableImage(n.image)
         }))
-        saveProcess.command = Theme.JsonStore.atomicWriteArgv(
-            Theme.Paths.stateDir, stateFile, JSON.stringify(payload))
+        saveProcess.environment = Theme.JsonStore.atomicWriteEnv(JSON.stringify(payload))
+        saveProcess.command = Theme.JsonStore.atomicWriteArgv(Theme.Paths.stateDir, stateFile)
         saveProcess.running = true
     }
 

@@ -75,8 +75,8 @@ QtObject {
             "utcOffsetSeconds": utcOffsetSeconds,
             "daily": daily
         })
-        saveCacheProcess.command = Theme.JsonStore.atomicWriteArgv(
-            Theme.Paths.cacheDir, cacheFile, json)
+        saveCacheProcess.environment = Theme.JsonStore.atomicWriteEnv(json)
+        saveCacheProcess.command = Theme.JsonStore.atomicWriteArgv(Theme.Paths.cacheDir, cacheFile)
         saveCacheProcess.running = true
     }
 
