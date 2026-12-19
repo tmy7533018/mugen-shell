@@ -349,7 +349,7 @@ Rectangle {
     MouseArea {
         id: networkMouseArea
         anchors.fill: parent
-        anchors.bottomMargin: root.isExpanded ? 44 + root.passwordRowExtra + root.errorExtra : 0
+        anchors.bottomMargin: root.isExpanded ? 48 + root.passwordRowExtra + root.errorExtra : 0
 
         // hoverEnabled here would take the chevron's hover with it.
         HoverHandler {
