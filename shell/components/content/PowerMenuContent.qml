@@ -141,7 +141,7 @@ FocusScope {
                     modeManager.bump()
                 }
                 if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                    if (root.currentButtonIndex >= 0) {
+                    if (root.currentButtonIndex >= 0 && !event.isAutoRepeat) {
                         executeCurrentButton()
                     }
                     event.accepted = true
