@@ -689,13 +689,9 @@ Item {
                     }
                     
                     Item {
-                        id: scrollArrowContainer
                         anchors.centerIn: parent
                         width: 40
                         height: 40
-                        
-                        property real yOffset: 0
-                        y: parent.height / 2 - height / 2 + yOffset
                         
                         Rectangle {
                             anchors.centerIn: parent
@@ -703,26 +699,6 @@ Item {
                             height: 40
                             radius: 20
                             color: theme ? theme.surfaceInsetCardHover : Qt.rgba(0, 0, 0, 0.7)
-                        }
-                        
-                        SequentialAnimation on yOffset {
-                            id: scrollArrowBounce
-                            loops: Animation.Infinite
-                            running: notificationList.hasMoreBelow
-                            paused: scrollArrowBounce.running && !Theme.Motion.ambient
-                            
-                            NumberAnimation {
-                                from: 0
-                                to: 6
-                                duration: 800
-                                easing.type: Easing.InOutSine
-                            }
-                            NumberAnimation {
-                                from: 6
-                                to: 0
-                                duration: 850
-                                easing.type: Easing.InOutSine
-                            }
                         }
                         
                         Image {
