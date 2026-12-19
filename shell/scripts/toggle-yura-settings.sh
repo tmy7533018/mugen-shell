@@ -13,12 +13,12 @@ fi
 
 window_lock toggle-yura-settings
 
-if window_is_open "yura-settings-shell\.qml"; then
+if window_is_open 'yura-settings-shell\.qml'; then
     window_unlock
     if [[ $open_only -eq 1 ]]; then
         "$(dirname "$0")/raise-window.sh" "Yura Settings"
     else
-        pkill -f "yura-settings-shell\.qml"
+        window_close 'yura-settings-shell\.qml'
     fi
     exit 0
 fi

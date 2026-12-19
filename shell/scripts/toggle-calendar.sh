@@ -9,12 +9,12 @@ source "$(dirname "$0")/detached-window.sh"
 
 window_lock toggle-calendar
 
-if window_is_open "calendar-shell\.qml"; then
+if window_is_open 'calendar-shell\.qml'; then
     window_unlock
     if [[ "${1:-}" == "--open" ]]; then
         "$(dirname "$0")/raise-window.sh" "Mugen Calendar"
     else
-        pkill -f "calendar-shell\.qml"
+        window_close 'calendar-shell\.qml'
     fi
     exit 0
 fi

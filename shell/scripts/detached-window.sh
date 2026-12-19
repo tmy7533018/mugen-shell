@@ -12,8 +12,16 @@ window_unlock() {
     exec 9>&-
 }
 
+window_pattern() {
+    printf 'quickshell[^ ]* -p .*/%s' "$1"
+}
+
 window_is_open() {
-    pgrep -f "$1" >/dev/null 2>&1
+    pgrep -u "$(id -u)" -f "$(window_pattern "$1")" >/dev/null 2>&1
+}
+
+window_close() {
+    pkill -u "$(id -u)" -f "$(window_pattern "$1")"
 }
 
 # Returns once the child has exec'd: until then it carries this script's argv and pgrep cannot see it.

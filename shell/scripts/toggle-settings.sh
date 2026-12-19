@@ -15,7 +15,7 @@ category="${1:-}"
 
 window_lock toggle-settings
 
-if window_is_open "/settings-shell\.qml"; then
+if window_is_open 'settings-shell\.qml'; then
     window_unlock
     if [[ -n "$category" ]]; then
         qs -p "$SHELL_PATH" ipc call settings openCategory "$category"
@@ -23,7 +23,7 @@ if window_is_open "/settings-shell\.qml"; then
     elif [[ $open_only -eq 1 ]]; then
         "$(dirname "$0")/raise-window.sh" "Mugen Settings"
     else
-        pkill -f "/settings-shell\.qml"
+        window_close 'settings-shell\.qml'
     fi
     exit 0
 fi
