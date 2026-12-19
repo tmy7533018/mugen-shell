@@ -290,14 +290,16 @@
                 });
               in
               pkgs.runCommand "check-qml-install-dir" { } ''
-                if [ ! -e ${self.packages.${system}.mugen-audio}/lib/qt-6/qml/Mugen/Audio/qmldir ]; then
-                  echo "the default moved away from lib/qt-6/qml, which is what nixpkgs scans" >&2
-                  exit 1
-                fi
-                if [ ! -e ${arch}/lib/qt6/qml/Mugen/Audio/qmldir ]; then
-                  echo "MUGEN_AUDIO_QML_INSTALL_DIR did not move the module" >&2
-                  exit 1
-                fi
+                for f in qmldir libmugen-audio.so libmugen-audioplugin.so; do
+                  if [ ! -e ${self.packages.${system}.mugen-audio}/lib/qt-6/qml/Mugen/Audio/$f ]; then
+                    echo "$f is not in lib/qt-6/qml, which is what nixpkgs scans" >&2
+                    exit 1
+                  fi
+                  if [ ! -e ${arch}/lib/qt6/qml/Mugen/Audio/$f ]; then
+                    echo "MUGEN_AUDIO_QML_INSTALL_DIR did not move $f" >&2
+                    exit 1
+                  fi
+                done
                 touch $out
               '';
 
