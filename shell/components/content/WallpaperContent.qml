@@ -208,7 +208,7 @@ FocusScope {
         anchors.rightMargin: root.requiredBarSize.rightMargin + modeManager.scale(root.layerInset)
         anchors.topMargin: modeManager.scale(20)
         anchors.bottomMargin: modeManager.scale(20)
-        visible: modeManager.isMode("wallpaper")
+        visible: opacity > 0.01
         z: 10
 
         Behavior on anchors.leftMargin {
