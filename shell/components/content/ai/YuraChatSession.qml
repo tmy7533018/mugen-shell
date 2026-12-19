@@ -751,7 +751,7 @@ Item {
         property string payload: ""
         property string buf: ""
         property int startedId: 0
-        command: ["curl", ...root._transportArgs, "-sS", "--max-time", "2", "-X", "DELETE",
+        command: ["curl", ...root._transportArgs, "-sS", "-f", "--max-time", "2", "-X", "DELETE",
                   root._baseUrl + "/conversations/" + payload]
 
         stdout: SplitParser { onRead: data => { deleteConvProcess.buf += data } }
