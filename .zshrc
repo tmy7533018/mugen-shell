@@ -277,7 +277,7 @@ if command -v pacman &>/dev/null; then
 fi
 alias please='sudo'
 command -v cht.sh &>/dev/null && alias helpme='cht.sh --shell'
-command -v pacdiff &>/dev/null && alias pacdiff='sudo -H DIFFPROG=meld pacdiff'
+command -v pacdiff &>/dev/null && command -v meld &>/dev/null && alias pacdiff='sudo -H DIFFPROG=meld pacdiff'
 
 # Cleanup orphaned packages
 command -v pacman &>/dev/null && alias cleanup='sudo pacman -Rns $(pacman -Qtdq)'
