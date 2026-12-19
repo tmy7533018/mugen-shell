@@ -32,6 +32,7 @@ QtObject {
                     + "echo \"  Entry: $1\"; "
                     + "else "
                     + "pkg=$(pacman -Qoq -- \"$1\" 2>/dev/null); "
+                    + "if [ -z \"$pkg\" ] && [ -z \"$2\" ]; then pkg=$(pacman -Qoq -- \"/usr/share/applications/${1##*/}\" 2>/dev/null); fi; "
                     + "if [ -z \"$pkg\" ] && [ -n \"$2\" ]; then "
                     + "pkg=$(pacman -Qoq -- \"$(realpath \"$2\" 2>/dev/null || printf %s \"$2\")\" 2>/dev/null); fi; "
                     + "if [ -n \"$pkg\" ]; then echo \"Owning package: $pkg\"; echo; "
