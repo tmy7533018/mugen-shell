@@ -28,11 +28,10 @@ Item {
         function regenerate() {
             const list = []
             const count = 70
-            const ceiling = height * 0.35
             for (let i = 0; i < count; i++) {
                 list.push({
-                    x: Math.random() * width,
-                    y: Math.random() * ceiling,
+                    x: Math.random(),
+                    y: Math.random() * 0.35,
                     r: 0.4 + Math.random() * 1.4,
                     a: 0.18 + Math.random() * 0.55,
                     twinkle: Math.random() < 0.35,
@@ -54,8 +53,8 @@ Item {
             }
         }
 
-        onWidthChanged: regenerate()
-        onHeightChanged: regenerate()
+        onWidthChanged: requestPaint()
+        onHeightChanged: requestPaint()
         Component.onCompleted: regenerate()
 
         onPaint: {
@@ -72,7 +71,7 @@ Item {
                     radius = s.r * (1 + 0.2 * Math.max(0, phase))
                 }
                 ctx.beginPath()
-                ctx.arc(s.x, s.y, radius, 0, Math.PI * 2)
+                ctx.arc(s.x * width, s.y * height, radius, 0, Math.PI * 2)
                 ctx.fillStyle = "rgba(245, 240, 255, " + alpha + ")"
                 ctx.fill()
             }
