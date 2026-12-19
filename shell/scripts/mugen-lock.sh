@@ -73,6 +73,7 @@ fi
 if [[ "${1:-}" == "--watch" ]]; then
   watched=${2:-0}
   respawns=0
+  respawn_never_secured=0
   while :; do
     # ps per tick would fork twice a second for the whole lock; identity is checked once.
     if pid_is_lock "$watched"; then
@@ -86,7 +87,7 @@ if [[ "${1:-}" == "--watch" ]]; then
     current=$(cat "$PID_FILE" 2>/dev/null)
     [[ -n "$current" && "$current" != "$watched" ]] && exit 0
     # secure survives only a mid-session crash; a clean unlock or a pre-secure death removes it first.
-    [[ -e "$READY_FILE" ]] || break
+    [[ -e "$READY_FILE" ]] || ((respawn_never_secured)) || break
     if (( respawns >= MAX_RESPAWNS )); then
       echo "mugen-lock: gave up respawning after $respawns crashes, session stays locked, see $LOG_FILE" >&2
       break
@@ -97,6 +98,12 @@ if [[ "${1:-}" == "--watch" ]]; then
     watched=$!
     echo "$watched" > "$PID_FILE"
     exec 9>&-
+    respawn_never_secured=0
+    until wait_for_ready "$watched"; do
+      (($? == 2)) && { respawn_never_secured=1; break; }
+    done
+    # Whatever killed it at startup may need a moment to clear, and the tries are few.
+    ((respawn_never_secured)) && sleep 1
   done
   rm -f "$PID_FILE"
   exec 9>&-
