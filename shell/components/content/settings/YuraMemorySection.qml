@@ -64,6 +64,12 @@ Rectangle {
     Component.onCompleted: refresh()
     onIsExpandedChanged: if (isExpanded) refresh()
 
+    Timer {
+        id: loadRetry
+        interval: 3000
+        onTriggered: section.refresh()
+    }
+
     Process {
         id: listProcess
         running: false
@@ -72,7 +78,7 @@ Rectangle {
         stdout: SplitParser { onRead: data => listProcess.buf += data }
         onRunningChanged: { if (running) buf = "" }
         onExited: (exitCode) => {
-            if (exitCode !== 0) { section.statusText = "load failed"; return }
+            if (exitCode !== 0) { section.statusText = "load failed"; loadRetry.restart(); return }
             try {
                 section.memories = JSON.parse(listProcess.buf).memories || []
                 section.loaded = true
