@@ -45,7 +45,6 @@ func Notify(now time.Time) error {
 	tighten(firedPath(), 0o600)
 
 	fired := loadFired()
-	currentHM := now.Format("15:04")
 
 	store, err := Open("")
 	if err != nil {
@@ -76,7 +75,7 @@ func Notify(now time.Time) error {
 		switch {
 		case e.Time != "" && e.dueAt(now):
 			body = e.Time + " — " + e.Title
-		case e.Time == "" && currentHM >= allDayFireTime:
+		case e.Time == "" && e.allDayDueAt(now):
 			body = "Today — " + e.Title
 		default:
 			continue
@@ -120,14 +119,25 @@ func (s *Store) notifyCandidates(from, to time.Time) ([]notifyCandidate, error) 
 	return out, rows.Err()
 }
 
-// An event written after its own minute was never pending, so the grace does not apply to it.
 func (c notifyCandidate) dueAt(now time.Time) bool {
-	due, err := time.ParseInLocation("2006-01-02 15:04", c.Date+" "+c.Time, now.Location())
-	if err != nil {
-		return false
-	}
-	age := now.Sub(due)
-	return age >= 0 && age <= missedEventGrace && c.lastWritten < due.Add(time.Minute).Unix()
+	due, ok := c.moment(c.Time, now.Location())
+	return ok && !now.Before(due) && now.Sub(due) <= missedEventGrace && c.pendingAt(due)
+}
+
+// No grace limit, only the same day: an afternoon boot still announces an all-day event.
+func (c notifyCandidate) allDayDueAt(now time.Time) bool {
+	due, ok := c.moment(allDayFireTime, now.Location())
+	return ok && c.Date == now.Format("2006-01-02") && !now.Before(due) && c.pendingAt(due)
+}
+
+func (c notifyCandidate) moment(hm string, loc *time.Location) (time.Time, bool) {
+	t, err := time.ParseInLocation("2006-01-02 15:04", c.Date+" "+hm, loc)
+	return t, err == nil
+}
+
+// An event written after its own minute was never pending, so there is nothing to announce.
+func (c notifyCandidate) pendingAt(due time.Time) bool {
+	return c.lastWritten < due.Add(time.Minute).Unix()
 }
 
 // Reported to the journal: a silent failure here is a notification the user never learns was due.
