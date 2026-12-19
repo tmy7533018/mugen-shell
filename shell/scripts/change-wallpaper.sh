@@ -171,7 +171,7 @@ ensure_swww() {
   debug_log "ensure_swww: checking awww-daemon status"
   if ! swww_ready; then
     debug_log "ensure_swww: awww-daemon not ready, starting..."
-    pkill awww-daemon >/dev/null 2>&1 || true
+    pkill -u "$(id -u)" awww-daemon >/dev/null 2>&1 || true
     start_swww
   fi
 
@@ -217,16 +217,16 @@ stop_mpvpaper() {
     sleep 0.2
   fi
 
-  if pgrep mpvpaper >/dev/null 2>&1; then
-    pkill mpvpaper 2>/dev/null || true
+  if pgrep -u "$(id -u)" mpvpaper >/dev/null 2>&1; then
+    pkill -u "$(id -u)" mpvpaper 2>/dev/null || true
     for _ in {1..10}; do
-      pgrep mpvpaper >/dev/null 2>&1 || break
+      pgrep -u "$(id -u)" mpvpaper >/dev/null 2>&1 || break
       sleep 0.1
     done
   fi
 
-  if pgrep mpvpaper >/dev/null 2>&1; then
-    pkill -9 mpvpaper 2>/dev/null || true
+  if pgrep -u "$(id -u)" mpvpaper >/dev/null 2>&1; then
+    pkill -u "$(id -u)" -9 mpvpaper 2>/dev/null || true
   fi
 
   [[ -S "$MPV_SOCKET" ]] && rm -f "$MPV_SOCKET" || true
@@ -292,7 +292,7 @@ if [[ $REAPPLY == true ]]; then
 fi
 
 # Tear the video layer down while awww already holds the same frame, so the flash shows nothing new.
-if pgrep mpvpaper >/dev/null 2>&1; then
+if pgrep -u "$(id -u)" mpvpaper >/dev/null 2>&1; then
   echo "Capturing current video frame for smooth transition..."
 
   prev_png="$(freeze_and_shot_current_frame 2>/dev/null || true)"
@@ -406,7 +406,7 @@ elif is_video "$WALLPAPER_ABS"; then
   spawn_daemon mpvpaper "${MPVPAPER_FLAGS[@]}" -o "$MPV_OPTS" '*' "$WALLPAPER_ABS" >"$THUMB_DIR/mpvpaper.log" 2>&1
 
   for i in {1..20}; do
-    if pgrep mpvpaper >/dev/null 2>&1; then
+    if pgrep -u "$(id -u)" mpvpaper >/dev/null 2>&1; then
       record_current_wallpaper "$WALLPAPER_ABS"
       echo "Video wallpaper is playing"
       debug_log "mpvpaper: started successfully"
