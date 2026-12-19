@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Io
 import "../ui" as UI
 import "../../lib" as Theme
 
@@ -263,7 +262,7 @@ FocusScope {
                 color: Qt.rgba(0.85, 0.65, 0.45, 1.0)
                 onClicked: {
                     root.resetAutoCloseTimer()
-                    rebootProcess.running = true
+                    Quickshell.execDetached(["systemctl", "reboot"])
                 }
             }
 
@@ -276,7 +275,7 @@ FocusScope {
                 color: Qt.rgba(0.90, 0.45, 0.55, 1.0)
                 onClicked: {
                     root.resetAutoCloseTimer()
-                    shutdownProcess.running = true
+                    Quickshell.execDetached(["systemctl", "poweroff"])
                 }
             }
 
@@ -295,18 +294,6 @@ FocusScope {
         }
         
         Item { Layout.fillWidth: true }
-    }
-    
-    Process {
-        id: rebootProcess
-        command: ["bash", "-c", "systemctl reboot"]
-        running: false
-    }
-    
-    Process {
-        id: shutdownProcess
-        command: ["bash", "-c", "systemctl poweroff"]
-        running: false
     }
     
     Component.onCompleted: {
