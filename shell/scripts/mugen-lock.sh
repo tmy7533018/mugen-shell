@@ -54,6 +54,10 @@ wait_for_ready() {
   return 1
 }
 
+notify_not_locked() {
+  notify-send -u critical "mugen-shell" "The screen could not be locked. See $LOG_FILE" >/dev/null 2>&1 &
+}
+
 if command -v qs >/dev/null 2>&1; then
   runner=qs
 elif command -v quickshell >/dev/null 2>&1; then
@@ -157,12 +161,13 @@ case $? in
   0) exit 0 ;;
   2)
     echo "mugen-lock: the lock screen exited before locking, see $LOG_FILE" >&2
-    rm -f "$PID_FILE"
+    notify_not_locked
     ;;
   *)
     # An orphan that never locked would keep the softened blur and stall the next attempt.
     echo "mugen-lock: not locked after ${READY_TIMEOUT_SEC}s, stopping it; see $LOG_FILE" >&2
     kill "$lock_pid" 2>/dev/null
+    notify_not_locked
     ;;
 esac
 exit 1

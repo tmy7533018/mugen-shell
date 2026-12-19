@@ -227,10 +227,6 @@ ShellRoot {
         restoreDesktopBlur()
         console.warn("lock: no usable PAM service among " + pamServices.join(", ")
             + " - refusing to lock")
-        Quickshell.execDetached([
-            "notify-send", "-u", "critical", "mugen-shell",
-            "Lock screen has no usable PAM service; the session was not locked."
-        ])
         // Qt.exit() is a no-op here; the arm deadline would then lock for good.
         Qt.quit()
     }
