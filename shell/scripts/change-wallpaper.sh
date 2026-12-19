@@ -89,7 +89,10 @@ MPV_WARMUP_SEC=0.4
 # awww-daemon and mpvpaper are spawned with 9>&-: an inherited fd holds the flock for their whole life.
 exec 9>"$LOCK"
 if [[ $REAPPLY == true ]]; then
-  flock -w 10 9 || exit 0
+  if ! flock -w 10 9; then
+    notify_failure "Another wallpaper or theme change is still running, so the new settings were not applied"
+    exit 1
+  fi
   # A switch that held the lock may have replaced the wallpaper while this waited.
   WALLPAPER="$(read_current_wallpaper)"
   [[ -f "$WALLPAPER" ]] || exit 0
