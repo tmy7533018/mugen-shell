@@ -24,7 +24,9 @@ Rectangle {
 
     property bool isExpanded: false
     property bool loaded: false
-    readonly property bool canSave: loaded && !saving
+    property string savedPayload: ""
+    readonly property bool dirty: loaded && savePayload() !== savedPayload
+    readonly property bool canSave: loaded && dirty && !saving
     property bool saving: false
     property string statusText: ""
 
@@ -79,6 +81,7 @@ Rectangle {
                 section.formTone = p.tone || ""
                 section.formLanguage = p.language || ""
                 section.formSystemPrompt = p.system_prompt || ""
+                section.savedPayload = section.savePayload()
                 section.loaded = true
                 section.statusText = ""
             } catch (e) {
@@ -91,6 +94,7 @@ Rectangle {
         id: saveProcess
         backend: aiBackend
         onSavedOk: {
+            section.savedPayload = saveProcess.payload
             section.statusText = "saved, applying…"
             restartProcess.running = true
         }
