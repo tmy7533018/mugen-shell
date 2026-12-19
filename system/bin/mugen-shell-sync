@@ -65,6 +65,10 @@ install_product_tree() {
       echo "mugen-shell: $dst/$rel links outside $dst, leaving it alone" >&2
       continue
     fi
+    if [[ -L "$dst/$rel" ]]; then
+      echo "mugen-shell: $dst/$rel is a symlink, leaving it alone" >&2
+      continue
+    fi
     if (( first_sync )) && [[ -f "$dst/$rel" && ! -e "$dst/$rel.pre-mugen-shell" ]] \
         && ! same_content "$f" "$dst/$rel"; then
       "${RUN[@]}" cp -p "$dst/$rel" "$dst/$rel.pre-mugen-shell"
