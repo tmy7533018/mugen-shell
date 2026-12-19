@@ -72,6 +72,13 @@ jobs:
       - name: Lua syntax
         run: luac -p system/hypr/hyprland.lua system/hypr/configs/*.lua nixos/assets/vm-user-overrides.lua
 
+      # bash -n reads only its first operand, so each file needs its own call.
+      - name: Shell syntax
+        run: |
+          for f in install.sh system/bin/* shell/scripts/*.sh system/hypr/scripts/*; do
+            bash -n "$f"
+          done
+
       - name: Hand the checkout to the build user
         run: chown -R builder "$GITHUB_WORKSPACE"
 
