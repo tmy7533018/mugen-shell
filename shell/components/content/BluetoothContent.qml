@@ -673,7 +673,7 @@ Item {
                     font.pixelSize: 14
                     font.weight: Font.Light
                     font.family: "M PLUS 2"
-                    opacity: (bluetoothManager.availableDevices.length === 0 && bluetoothManager.isPowered && root.showAvailableDevices && !bluetoothManager.isScanning) ? 1.0 : 0.0
+                    opacity: (bluetoothManager.availableDevices.length === 0 && bluetoothManager.isPowered && root.showAvailableDevices) ? 1.0 : 0.0
                     visible: opacity > 0.01
 
                     Behavior on opacity {
