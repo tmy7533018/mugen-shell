@@ -121,6 +121,7 @@ Item {
     SequentialAnimation {
         id: iconChangeAnimation
         running: false
+        onFinished: volumeContainer.updateIcon(true)
 
         NumberAnimation {
             target: iconStack
