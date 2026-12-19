@@ -42,6 +42,22 @@ FocusScope {
     property int currentConvId: 0
     property bool sentToNewConv: false
     property bool replyStarted: false
+    // The backend drops the conversation an unanswered first turn opened, and a stopped stream never hears so.
+    readonly property bool droppedFirstTurn: stoppedUnanswered && sentToNewConv
+
+    property string sentText: ""
+    readonly property bool stoppedUnanswered: stopRequested && !replyStarted
+    property string draftForYura: ""
+
+    IpcHandler {
+        target: "ai"
+        // Pulled by Yura after toggleFrom: an argument would show in the world-readable /proc/<pid>/cmdline.
+        function take_draft(): string {
+            const draft = root.draftForYura
+            root.draftForYura = ""
+            return JSON.stringify(draft)
+        }
+    }
 
     // A finished reply parks in its own layer: a read-only field would turn the input method off for the first key.
     property string responseDisplay: ""
@@ -74,6 +90,7 @@ FocusScope {
         responseDisplay = ""
         displayingResponse = false
         stopRequested = false
+        sentText = text
         sentToNewConv = currentConvId === 0
         replyStarted = false
         streaming = true
@@ -109,8 +126,7 @@ FocusScope {
                 ? "[connection failed]"
                 : responseDisplay + " [connection failed]"
         }
-        // The backend drops the conversation an unanswered first turn opened, and a stopped stream never hears so.
-        if (stopRequested && sentToNewConv && !replyStarted) currentConvId = 0
+        if (droppedFirstTurn) currentConvId = 0
         stopRequested = false
         const typedMeanwhile = inputField.text.length > 0 || inputField.preeditText.length > 0
         if (responseDisplay.length > 0 && !typedMeanwhile) {
@@ -267,9 +283,10 @@ FocusScope {
                         // Must read coords before closeAllModes shrinks the bar.
                         const p = orbSlot.mapToItem(null, 0, 0)
                         modeManager.closeAllModes()
+                        root.draftForYura = root.stoppedUnanswered ? root.sentText : ""
                         Theme.Hypr.exec("qs -p " + Quickshell.shellDir + "/yura-shell.qml ipc call yura toggleFrom "
                             + Math.round(p.x) + " " + Math.round(p.y) + " " + Math.round(orbSlot.width)
-                            + " " + root.currentConvId)
+                            + " " + (root.droppedFirstTurn ? 0 : root.currentConvId))
                     }
                 }
             }

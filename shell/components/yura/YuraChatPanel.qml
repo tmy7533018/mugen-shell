@@ -26,6 +26,29 @@ PanelWindow {
         else pendingConversation = convId
     }
 
+    property string pendingDraft: ""
+
+    function showDraft(text) {
+        const content = contentLoader.item as Content.AiAssistantFloatingContent
+        if (content) content.restoreDraft(text, [])
+        else pendingDraft = text
+    }
+
+    function takeBarDraft() { barDraftProcess.running = true }
+
+    Process {
+        id: barDraftProcess
+        command: ["bash", Quickshell.shellDir + "/scripts/qs-ipc.sh", "ai", "take_draft"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let draft = ""
+                // qs prints its own warnings and errors to stdout too, ahead of the answer or instead of it.
+                try { draft = JSON.parse(this.text.trim().split("\n").pop()) } catch (e) {}
+                if (draft) chatWindow.showDraft(draft)
+            }
+        }
+    }
+
     color: "transparent"
 
     visible: false
@@ -346,6 +369,11 @@ PanelWindow {
                     const convId = chatWindow.pendingConversation
                     chatWindow.pendingConversation = 0
                     chatWindow.showConversation(convId)
+                }
+                if (chatWindow.pendingDraft !== "") {
+                    const draft = chatWindow.pendingDraft
+                    chatWindow.pendingDraft = ""
+                    chatWindow.showDraft(draft)
                 }
             }
 

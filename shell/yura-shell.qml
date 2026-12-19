@@ -45,8 +45,10 @@ ShellRoot {
         // Called by the bar spotlight orb with its screen position, so the panel orb can fly in.
         function toggleFrom(x: int, y: int, size: int, conv_id: int) {
             yuraState.toggleFrom(x, y, size)
-            // toggleFrom is a toggle, so a conversation must not follow the closing half.
-            if (conv_id > 0 && yuraState.expanded) chatPanel.showConversation(conv_id)
+            // toggleFrom is a toggle, so neither a conversation nor a draft may follow the closing half.
+            if (!yuraState.expanded) return
+            if (conv_id > 0) chatPanel.showConversation(conv_id)
+            chatPanel.takeBarDraft()
         }
     }
 }
