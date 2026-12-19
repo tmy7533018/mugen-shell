@@ -189,7 +189,7 @@ Everything lives outside the repo, under XDG dirs:
 | `$XDG_CACHE_HOME/mugen-shell/{colors.json,weather.json,apps_v4.json,apps_v4.sha256,wallp/,wallpaper-thumbs/,clipboard-thumbs/,art/}` | Regenerable cache |
 | `$XDG_DATA_HOME/mugen-shell/{wallpapers/,sounds/,timer-sounds/}` | User-supplied media |
 | `$XDG_DATA_HOME/mugen-shell/calendar.db` | Calendar SQLite database |
-| `$XDG_STATE_HOME/mugen-ai/history.db` | Yura conversation history (SQLite) |
+| `$XDG_STATE_HOME/mugen-ai/{history.db,audit.log}` | Yura conversation history (SQLite) and the tool call log (JSONL) |
 | `mugen-screenshots/` in your Pictures folder (`XDG_PICTURES_DIR` from `~/.config/user-dirs.dirs`, else `~/Pictures`) | Captured screenshots |
 
 Audio files dropped into `sounds/` and `timer-sounds/` above show up in the Settings dropdowns for notification and timer sounds.

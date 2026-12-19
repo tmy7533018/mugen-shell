@@ -189,7 +189,7 @@ args = ["-y", "@modelcontextprotocol/server-memory"]
 | `$XDG_CACHE_HOME/mugen-shell/{colors.json,weather.json,apps_v4.json,apps_v4.sha256,wallp/,wallpaper-thumbs/,clipboard-thumbs/,art/}` | 再生成できるキャッシュ |
 | `$XDG_DATA_HOME/mugen-shell/{wallpapers/,sounds/,timer-sounds/}` | ユーザが置くメディア |
 | `$XDG_DATA_HOME/mugen-shell/calendar.db` | カレンダーの SQLite DB |
-| `$XDG_STATE_HOME/mugen-ai/history.db` | Yura の会話履歴 (SQLite) |
+| `$XDG_STATE_HOME/mugen-ai/{history.db,audit.log}` | Yura の会話履歴 (SQLite) と、ツール呼び出しの記録 (JSONL) |
 | ピクチャフォルダ (`~/.config/user-dirs.dirs` の `XDG_PICTURES_DIR`、無ければ `~/Pictures`) の `mugen-screenshots/` | キャプチャしたスクリーンショット |
 
 通知音とタイマー音は、上の `sounds/` と `timer-sounds/` に音声ファイルを置くと Settings のドロップダウンに並びます。
