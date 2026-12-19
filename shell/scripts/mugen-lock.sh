@@ -79,6 +79,9 @@ if [[ "${1:-}" == "--watch" ]]; then
       tail -s 0.2 --pid="$watched" -f /dev/null 2>/dev/null \
         || while kill -0 "$watched" 2>/dev/null; do sleep 0.5; done
     fi
+    # Held from the check to the respawn, or a lock starting in between would be overwritten.
+    exec 9>"$ACQUIRE_FILE"
+    flock 9
     # A newer lock owns the restore state; an absent pidfile means nobody replaced us.
     current=$(cat "$PID_FILE" 2>/dev/null)
     [[ -n "$current" && "$current" != "$watched" ]] && exit 0
@@ -89,19 +92,18 @@ if [[ "${1:-}" == "--watch" ]]; then
       break
     fi
     respawns=$((respawns + 1))
-    exec 9>"$ACQUIRE_FILE"
-    flock 9
     rm -f "$READY_FILE"
     MUGEN_LOCK_INSTANT=1 "$runner" -p "$ENTRY" >>"$LOG_FILE" 2>&1 9>&- &
     watched=$!
     echo "$watched" > "$PID_FILE"
     exec 9>&-
   done
+  rm -f "$PID_FILE"
+  exec 9>&-
   "$runner" -c mugen-shell ipc call bar restore >/dev/null 2>&1
   # A crash leaves session_lock_blur on, and the next lock would start blurred.
   hyprctl eval 'hl.config({ misc = { session_lock_blur = false } })' >/dev/null 2>&1
   [[ -n "${3:-}" && -n "${4:-}" ]] && set_blur "$3" "$4"
-  rm -f "$PID_FILE"
   exit 0
 fi
 
