@@ -267,16 +267,18 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 		}
 
 		if len(iterToolCalls) == 0 {
+			if fullResponse == "" && len(turnToolCalls) == 0 {
+				persistOnError("the model returned an empty reply")
+				return
+			}
 			// Tool calls already had their side effects, so an empty final answer still needs a row.
-			if fullResponse != "" || len(turnToolCalls) > 0 {
-				if err := s.history.AddAssistantTo(convID, fullResponse, history.EncodeToolRecords(turnToolCalls)); err != nil {
-					fmt.Fprintf(os.Stderr, "history: persist assistant row for conv %d: %v\n", convID, err)
-				}
-				s.events.broadcast("conversations", nil)
-				s.events.broadcast("messages", map[string]any{"conversation_id": convID})
-				if isFirstExchange && fullResponse != "" {
-					go s.generateTitle(convID, model, req.Message, fullResponse)
-				}
+			if err := s.history.AddAssistantTo(convID, fullResponse, history.EncodeToolRecords(turnToolCalls)); err != nil {
+				fmt.Fprintf(os.Stderr, "history: persist assistant row for conv %d: %v\n", convID, err)
+			}
+			s.events.broadcast("conversations", nil)
+			s.events.broadcast("messages", map[string]any{"conversation_id": convID})
+			if isFirstExchange && fullResponse != "" {
+				go s.generateTitle(convID, model, req.Message, fullResponse)
 			}
 			sendEvent(map[string]any{"done": true})
 			return

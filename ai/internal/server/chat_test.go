@@ -501,7 +501,7 @@ func (p *twoModelProvider) Models(context.Context) ([]string, error) {
 }
 
 func TestUnknownModelLeavesTheBinding(t *testing.T) {
-	s, st := newChatServer(t, &twoModelProvider{})
+	s, st := newChatServer(t, &twoModelProvider{scriptedProvider{chunks: []string{"ok"}}})
 	postChat(t, s, chatJSON(t, "first", 0))
 	id := s.history.ConvID()
 
@@ -520,7 +520,7 @@ func TestUnknownModelLeavesTheBinding(t *testing.T) {
 }
 
 func TestRejectedAttachmentLeavesModelAndThinking(t *testing.T) {
-	s, st := newChatServer(t, &twoModelProvider{})
+	s, st := newChatServer(t, &twoModelProvider{scriptedProvider{chunks: []string{"ok"}}})
 	postChat(t, s, chatJSON(t, "first", 0))
 	id := s.history.ConvID()
 
@@ -542,7 +542,7 @@ func TestRejectedAttachmentLeavesModelAndThinking(t *testing.T) {
 }
 
 func TestDeletingAMissingConversationDoesNotBroadcast(t *testing.T) {
-	s, _ := newChatServer(t, &scriptedProvider{})
+	s, _ := newChatServer(t, &scriptedProvider{chunks: []string{"ok"}})
 	postChat(t, s, chatJSON(t, "first", 0))
 	id := s.history.ConvID()
 
