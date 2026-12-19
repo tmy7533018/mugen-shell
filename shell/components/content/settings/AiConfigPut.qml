@@ -13,7 +13,7 @@ Process {
 
     running: false
     stdinEnabled: true
-    command: ["curl", ...root.backend.transportArgs, "-fsS", "--max-time", "5",
+    command: ["curl", ...root.backend.transportArgs, "--fail-with-body", "-sS", "--max-time", "5",
               "-X", "PUT", root.backend.baseUrl + "/config",
               "-H", "Content-Type: application/json",
               "--data-binary", "@-"]
@@ -31,7 +31,8 @@ Process {
         if (exitCode === 0 && root.buf.indexOf("saved") >= 0)
             root.savedOk()
         else {
-            console.warn("AiConfigPut: PUT /config failed (exit " + exitCode + "):", root.errors.trim())
+            console.warn("AiConfigPut: PUT /config failed (exit " + exitCode + "):",
+                         [root.errors.trim(), root.buf.trim()].filter(s => s !== "").join(" "))
             root.saveFailed()
         }
     }
