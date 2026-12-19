@@ -18,12 +18,12 @@ systemctl --user import-environment XDG_CONFIG_HOME XDG_CACHE_HOME XDG_STATE_HOM
 
 # Stamped per unit, so a deliberate `systemctl --user disable` survives the next login.
 stamps="${XDG_STATE_HOME:-$HOME/.local/state}/mugen-shell/enabled"
-mkdir -p "$stamps"
+mkdir -p "$stamps" || true
 enable_once() {
   local unit=$1 now=${2:-}
   # A failed enable leaves no stamp so the next login retries; a failed start still counts as enabled.
   if [[ -f "/usr/lib/systemd/user/$unit" && ! -e "$stamps/$unit" ]] && systemctl --user enable "$unit" > /dev/null 2>&1; then
-    touch "$stamps/$unit"
+    touch "$stamps/$unit" || true
     if [[ "$now" == --now ]]; then
       systemctl --user start "$unit" > /dev/null 2>&1 || true
     fi
