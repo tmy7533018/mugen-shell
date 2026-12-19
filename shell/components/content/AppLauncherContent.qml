@@ -389,6 +389,8 @@ FocusScope {
                 root.isLoading = false
                 root.filterApps()
             } catch (e) {
+                console.warn("list-apps printed invalid JSON: " + e)
+                root.appsFailed = true
                 root.isLoading = false
             }
             appsProcess.output = ""
