@@ -107,10 +107,64 @@ Item {
 
     readonly property string defaultTerminal: "kitty"
 
-    function _terminalBin(terminalCmd) {
-        let bin = String(terminalCmd || root.defaultTerminal).trim().split(/\s+/)[0]
+    function _unquote(word) {
+        return word.replace(/\\(.)|"((?:[^"\\]|\\.)*)"|'([^']*)'/g, (match, escaped, inDouble, inSingle) => {
+            if (escaped !== undefined) return escaped
+            return inDouble !== undefined ? inDouble.replace(/\\(["\\$`])/g, "$1") : inSingle
+        })
+    }
+
+    function _expandHome(word) {
         let home = Quickshell.env("HOME")
-        return home ? bin.replace(/^(~|\$HOME|\$\{HOME\})(?=\/)/, () => home) : bin
+        return home ? word.replace(/^([^=]*=)?(~|\$HOME|\$\{HOME\})(?=\/)/, (match, option) => (option || "") + home) : word
+    }
+
+    function _terminalWords(terminalCmd) {
+        let text = String(terminalCmd || root.defaultTerminal).trim()
+        let quotesBalance = /^(?:[^"'\\]|\\.|"(?:[^"\\]|\\.)*"|'[^']*')*$/.test(text)
+        let words = quotesBalance
+            ? (text.match(/(?:[^\s"'\\]|\\.|"(?:[^"\\]|\\.)*"|'[^']*')+/g) || [""]).map(root._unquote)
+            : text.split(/\s+/)
+        return words.map(root._expandHome)
+    }
+
+    function _terminalBin(terminalCmd) {
+        return root._terminalWords(terminalCmd)[0]
+    }
+
+    function _terminalExtraArgs(terminalCmd) {
+        let extras = root._terminalWords(terminalCmd).slice(1)
+        let execAt = extras.findIndex(word => ["-e", "--", "-x"].indexOf(word) !== -1)
+        return execAt === -1 ? extras : extras.slice(0, execAt)
+    }
+
+    // wezterm rejects -n, --skip-config, --config and --config-file after the subcommand.
+    function _weztermGlobalCount(extras) {
+        let count = 0
+        while (count < extras.length) {
+            if (/^(-n|--skip-config|--config(-file)?=.*)$/.test(extras[count])) count += 1
+            else if (/^--config(-file)?$/.test(extras[count])) count += 2
+            else break
+        }
+        return count
+    }
+
+    function _weztermLaunchArgs(extras) {
+        let globalCount = root._weztermGlobalCount(extras)
+        let globals = extras.slice(0, globalCount)
+        let startArgs = extras.slice(globalCount)
+        if (startArgs[0] === "start") startArgs.shift()
+        let beforeLast = startArgs[startArgs.length - 2]
+        let lastIsOptionValue = /^-[^=]*$/.test(beforeLast)
+        if (beforeLast !== undefined && startArgs[startArgs.length - 1] === "start" && !lastIsOptionValue) startArgs.pop()
+        return globals.concat(["start"], startArgs, ["--"])
+    }
+
+    function _terminalLaunchArgs(terminalCmd) {
+        let extras = root._terminalExtraArgs(terminalCmd)
+        let flag = root._terminalFlag(terminalCmd)
+        if (flag === "start --") return root._weztermLaunchArgs(extras)
+        return flag.length > 0 ? extras.concat([flag]) : extras
     }
 
     function _terminalFlag(terminalCmd) {
@@ -125,12 +179,12 @@ Item {
     function terminalCommand(terminalCmd, cmd) {
         let quoted = root._shellQuote(cmd)
         let bin = root._terminalBin(terminalCmd)
-        let chosenInSettings = bin !== root.defaultTerminal
+        let chosenInSettings = bin !== root.defaultTerminal || root._terminalExtraArgs(terminalCmd).length > 0
         if (root.hasXdgTerminalExec && !chosenInSettings)
             return "xdg-terminal-exec sh -c " + quoted
-        let flag = root._terminalFlag(terminalCmd)
         let program = /^[\w.\/+-]+$/.test(bin) ? bin : root._shellQuote(bin)
-        let launch = flag.length > 0 ? (program + " " + flag + " sh -c " + quoted) : (program + " sh -c " + quoted)
+        let words = root._terminalLaunchArgs(terminalCmd).map(w => /^[\w.\/+=:,@%-]+$/.test(w) ? w : root._shellQuote(w))
+        let launch = [program].concat(words, ["sh", "-c", quoted]).join(" ")
         let missing = root._shellQuote("Terminal not found: " + bin)
         return "sh -c " + root._shellQuote("command -v " + root._shellQuote(bin) + " >/dev/null 2>&1 || { "
             + "command -v notify-send >/dev/null 2>&1 && notify-send -a mugen-shell Launcher " + missing + "; exit 1; }; exec " + launch)
@@ -148,9 +202,8 @@ Item {
     // Argv prefix for callers building their own execDetached argv with positional args.
     function terminalArgvPrefix(terminalCmd) {
         let bin = root._terminalBin(terminalCmd)
-        if (root.hasXdgTerminalExec && bin === root.defaultTerminal) return ["xdg-terminal-exec"]
-        let flag = root._terminalFlag(terminalCmd)
-        let launch = flag.length > 0 ? [bin].concat(flag.split(/\s+/)) : [bin]
+        if (root.hasXdgTerminalExec && bin === root.defaultTerminal && root._terminalExtraArgs(terminalCmd).length === 0) return ["xdg-terminal-exec"]
+        let launch = [bin].concat(root._terminalLaunchArgs(terminalCmd))
         let guard = "command -v \"$1\" >/dev/null 2>&1 || { command -v notify-send >/dev/null 2>&1 && notify-send -a mugen-shell Launcher \"Terminal not found: $1\"; exit 1; }; exec \"$@\""
         return ["sh", "-c", guard, "sh"].concat(launch)
     }
