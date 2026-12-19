@@ -231,13 +231,19 @@
             # Off Nix the units are real files, so the two copies drift silently.
             unit-drift =
               let
-                keys = "Description|After|Before|BindsTo|Wants|PartOf|Restart|RestartSec|Type|RuntimeDirectory|OnCalendar|Persistent|Unit|WantedBy";
+                keys = "Description|After|Before|BindsTo|Wants|PartOf|Restart|RestartSec|Type|RuntimeDirectory|OnCalendar|Persistent|Unit|WantedBy|ExecStart|EnvironmentFile|Environment";
               in
               pkgs.runCommand "check-unit-drift" { } ''
                 gen=${standaloneHm}/home-files/.config/systemd/user
                 own=${./system/systemd/user}
                 hm=${./nix/home-manager.nix}
                 status=0
+
+                # PATH and the store prefix differ by design; everything after them must not.
+                directives() {
+                  grep -E '^(${keys})=' "$1" | grep -v '^Environment=PATH=' \
+                    | sed -E 's|^ExecStart=[^ ]*/|ExecStart=|; s|/home/check/\.config/|%E/|' | sort
+                }
 
                 for f in "$own"/*; do
                   [ -f "$f" ] || continue
@@ -263,8 +269,7 @@
                   [ -f "$f" ] || continue
                   u=$(basename "$f")
                   [ -e "$gen/$u" ] || continue
-                  if ! diff <(grep -E '^(${keys})=' "$gen/$u" | sort) \
-                            <(grep -E '^(${keys})=' "$f" | sort) > "$TMPDIR/d" 2>&1; then
+                  if ! diff <(directives "$gen/$u") <(directives "$f") > "$TMPDIR/d" 2>&1; then
                     echo "$u: directives drifted (< generated, > shipped)" >&2
                     cat "$TMPDIR/d" >&2
                     status=1
