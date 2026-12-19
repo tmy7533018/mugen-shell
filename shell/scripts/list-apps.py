@@ -15,7 +15,7 @@ try:
 
     gi.require_version("Gio", "2.0")
     gi.require_version("Gtk", "3.0")
-    from gi.repository import Gio, Gtk
+    from gi.repository import Gio, GLib, Gtk
     from gi import PyGIDeprecationWarning
 except Exception:
     traceback.print_exc()
@@ -32,8 +32,17 @@ CACHE_JSON = os.path.join(CACHE_DIR, "apps_v4.json")
 CACHE_SIG = os.path.join(CACHE_DIR, "apps_v4.sha256")
 
 
-def compute_signature(apps: list, icon_theme_name: str) -> str:
-    lines = [f"icon-theme:{icon_theme_name}"]
+def compute_signature(apps: list, icon_theme_name: str, icon_dirs: list) -> str:
+    lines = [
+        f"icon-theme:{icon_theme_name}",
+        f"languages:{GLib.get_language_names()}",
+        f"desktop:{os.environ.get('XDG_CURRENT_DESKTOP', '')}",
+    ]
+    for theme_dir in [os.path.join(d, t) for d in icon_dirs for t in (icon_theme_name, "hicolor")]:
+        try:
+            lines.append(f"icon-dir:{os.path.getmtime(theme_dir)}:{theme_dir}")
+        except OSError:
+            continue
     for app in apps:
         filename = app.get_filename()
         if not filename:
@@ -552,7 +561,11 @@ def main() -> int:
         raise RuntimeError("Failed to initialize GTK icon theme")
 
     all_apps = [app for app in Gio.AppInfo.get_all() if app.get_filename()]
-    signature = compute_signature(all_apps, Gtk.Settings.get_default().props.gtk_icon_theme_name or "")
+    signature = compute_signature(
+        all_apps,
+        Gtk.Settings.get_default().props.gtk_icon_theme_name or "",
+        icon_theme.get_search_path(),
+    )
 
     cached = load_from_cache(signature)
     if cached is not None:
