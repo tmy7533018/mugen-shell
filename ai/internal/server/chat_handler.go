@@ -38,15 +38,15 @@ type chatTurn struct {
 
 // Returns request-local copies so a concurrent conversation switch can't retarget this turn.
 func (s *Server) beginChatTurn(req chatRequest) (chatTurn, int, error) {
+	att, err := attach.Load(req.Attachments)
+	if err != nil {
+		return chatTurn{}, http.StatusBadRequest, err
+	}
+
 	s.chatSetupMu.Lock()
 	defer s.chatSetupMu.Unlock()
 
 	if err := s.history.Switch(req.ConversationID); err != nil {
-		return chatTurn{}, http.StatusBadRequest, err
-	}
-
-	att, err := attach.Load(req.Attachments)
-	if err != nil {
 		return chatTurn{}, http.StatusBadRequest, err
 	}
 
