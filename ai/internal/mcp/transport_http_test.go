@@ -629,6 +629,7 @@ func TestHTTPTransportSynthesizesErrorWhenA2xxCarriesNoResponse(t *testing.T) {
 		payload string
 	}{
 		{name: "204", status: http.StatusNoContent},
+		{name: "202", status: http.StatusAccepted},
 		{name: "200 empty", status: http.StatusOK, ctype: "application/json"},
 		{name: "200 empty object", status: http.StatusOK, ctype: "application/json", payload: "{}"},
 		{name: "SSE ends on a notification", status: http.StatusOK, ctype: "text/event-stream",

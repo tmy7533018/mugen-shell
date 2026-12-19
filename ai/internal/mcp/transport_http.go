@@ -187,7 +187,10 @@ func (t *httpTransport) post(callCtx context.Context, data []byte) {
 
 	switch {
 	case resp.StatusCode == http.StatusAccepted:
-		return // notification/response accepted, nothing comes back
+		if hasID {
+			t.deliverError(probe.ID, hasID, "http transport: server answered 202 without a response to this request")
+		}
+		return
 	case resp.StatusCode >= 400:
 		body, _ := io.ReadAll(io.LimitReader(resp.Body, errorBodyWindow))
 		redacted := t.redactURL(strings.TrimSpace(string(body)))
