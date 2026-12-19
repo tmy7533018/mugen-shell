@@ -241,7 +241,7 @@ if command -v garuda-update &>/dev/null; then
 elif command -v paru &>/dev/null; then
     alias upd='paru -Syu'
 elif command -v nixos-rebuild &>/dev/null; then
-    alias upd='sudo nixos-rebuild switch --flake /etc/nixos'
+    alias upd='sudo nixos-rebuild switch'
 fi
 alias ..='cd ..'
 alias ...='cd ../..'
