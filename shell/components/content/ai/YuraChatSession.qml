@@ -561,6 +561,7 @@ Item {
                     }
                     if (obj.tool_result) {
                         let tr = obj.tool_result
+                        root.pendingConfirm = null
                         root.attachToolResult(tr.id, tr.name, tr.result, tr.error)
                         return
                     }

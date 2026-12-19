@@ -552,6 +552,7 @@ FocusScope {
                         return
                     }
                     if (obj.tool_calls) root.replyStarted = true
+                    if (obj.tool_result) root.pendingConfirm = null
                     // Dropped on purpose: this bar is one line and the reply already narrates the action.
                     if (obj.tool_calls || obj.tool_result) {
                         return
