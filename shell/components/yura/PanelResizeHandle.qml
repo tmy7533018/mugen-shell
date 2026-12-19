@@ -25,6 +25,8 @@ Item {
         property real pressY: 0
         property int pressW: 0
         property int pressH: 0
+        property int savedW: 0
+        property int savedH: 0
 
         onPressed: (mouse) => {
             let p = mapToItem(resizeHandle.mapTarget, mouse.x, mouse.y)
@@ -32,6 +34,9 @@ Item {
             pressY = p.y
             pressW = resizeHandle.yuraState.panelWidth
             pressH = resizeHandle.yuraState.panelHeight
+            if (!resizeHandle.settingsManager) return
+            savedW = resizeHandle.settingsManager.yuraPanelWidth
+            savedH = resizeHandle.settingsManager.yuraPanelHeight
         }
         onPositionChanged: (mouse) => {
             if (!pressed || !resizeHandle.settingsManager) return
@@ -43,7 +48,8 @@ Item {
             resizeHandle.settingsManager.yuraPanelHeight = Math.max(480, Math.min(1100, pressH - dy))
         }
         onReleased: {
-            if (resizeHandle.settingsManager) resizeHandle.settingsManager.saveSettings()
+            const settings = resizeHandle.settingsManager
+            if (settings && (settings.yuraPanelWidth !== savedW || settings.yuraPanelHeight !== savedH)) settings.saveSettings()
         }
     }
 }
