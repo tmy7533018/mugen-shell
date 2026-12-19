@@ -451,7 +451,7 @@ Item {
     }
 
     function showConversation(convId) {
-        if (streaming || !convId || convId === currentConvId) return
+        if (streaming || (rewinding && !truncateProcess.abandoned) || !convId || convId === currentConvId) return
         selectConvProcess.showing = true
         selectConvProcess.payload = String(convId)
         selectConvProcess.running = true
