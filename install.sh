@@ -22,7 +22,7 @@ installed() { pacman -Qq "$1" > /dev/null 2>&1; }
 
 # Announce before the prompt appears, so a sudo password is never a surprise.
 as_root() {
-  printf '  \033[2msudo:\033[0m %s\n' "$1"; shift
+  printf '  \033[2msudo:\033[0m %s\n' "$1" >&2; shift
   sudo "$@"
 }
 
