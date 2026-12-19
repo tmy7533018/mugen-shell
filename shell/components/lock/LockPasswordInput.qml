@@ -12,6 +12,8 @@ TextInput {
     height: 0
     opacity: 0
     focus: true
+    // The invisible caret would still repaint the lock on every blink.
+    cursorDelegate: Item {}
     // Password echo strips ImhHiddenText, and fcitx5 only steps aside for a field that keeps it.
     echoMode: TextInput.NoEcho
     inputMethodHints: Qt.ImhHiddenText | Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
