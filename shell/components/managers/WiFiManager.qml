@@ -143,10 +143,11 @@ QtObject {
     // The list view of `connection show` rejects setting fields such as 802-11-wireless.ssid.
     property Process savedNetworksProcess: Process {
         command: ["bash", "-c",
-            "export LANG=C; nmcli -t -f UUID,TYPE connection show | " +
+            "nmcli -t -f UUID,TYPE connection show | " +
             "awk -F: '$2 == \"802-11-wireless\" { print \"uuid\"; print $1 }' | " +
             "xargs -r -d '\\n' nmcli -t -e no -f connection.uuid,connection.id,connection.autoconnect,802-11-wireless.ssid,802-11-wireless-security.key-mgmt connection show"]
         running: false
+        environment: wifiManager.cLocaleEnv
         property string outputData: ""
 
         stdout: SplitParser {
@@ -186,10 +187,11 @@ QtObject {
     // `connection down` leaves the device free to autoconnect straight to another saved network.
     property Process disconnectProcess: Process {
         command: ["bash", "-c",
-            "LANG=C nmcli -t -f DEVICE,TYPE,STATE device | " +
+            "nmcli -t -f DEVICE,TYPE,STATE device | " +
             "awk -F: '$2 == \"wifi\" && $3 ~ /^connected/ { print $1 }' | " +
             "xargs -r -n1 nmcli device disconnect"]
         running: false
+        environment: wifiManager.cLocaleEnv
         property string errorData: ""
         stderr: SplitParser { onRead: data => { disconnectProcess.errorData += data } }
         onExited: (code, status) => {
@@ -236,8 +238,9 @@ QtObject {
     }
 
     property Process wifiStatusProcess: Process {
-        command: ["bash", "-c", "LANG=C nmcli -t -f ACTIVE,SSID,SIGNAL dev wifi list --rescan no | grep '^yes'"]
+        command: ["bash", "-c", "nmcli -t -f ACTIVE,SSID,SIGNAL dev wifi list --rescan no | grep '^yes'"]
         running: false
+        environment: wifiManager.cLocaleEnv
 
         property string outputData: ""
 
@@ -280,8 +283,9 @@ QtObject {
     }
 
     property Process wifiScanProcess: Process {
-        command: ["bash", "-c", "LANG=C nmcli -t -f SSID,SIGNAL,SECURITY dev wifi"]
+        command: ["bash", "-c", "nmcli -t -f SSID,SIGNAL,SECURITY dev wifi"]
         running: false
+        environment: wifiManager.cLocaleEnv
 
         property var networks: []
 
