@@ -140,10 +140,13 @@ ensure_aur_helper() {
   done
   # paru-bin is built against a pinned libalpm and breaks on every pacman bump.
   say "Building yay (no AUR helper found)"
-  local tmp; tmp=$(mktemp -d)
-  git clone --depth 1 https://aur.archlinux.org/yay.git "$tmp/yay"
-  (cd "$tmp/yay" && makepkg -si --noconfirm)
-  rm -rf "$tmp"
+  (
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    git clone --depth 1 https://aur.archlinux.org/yay.git "$tmp/yay"
+    cd "$tmp/yay"
+    makepkg -si --noconfirm
+  )
   aur=yay
 }
 
@@ -162,14 +165,14 @@ pac_install() {
 }
 
 # A fresh PKGDEST per build keeps makepkg.conf's PKGDEST and the checkout free of build output.
-build_pkg() {
+build_pkg() (
   local dir=$1; shift
   local dest pkgs; dest=$(mktemp -d)
+  trap 'rm -rf "$dest"' EXIT
   (cd "$repo/arch/$dir" && PKGDEST=$dest makepkg "$@")
   mapfile -t pkgs < <(cd "$repo/arch/$dir" && PKGDEST=$dest makepkg --packagelist)
   as_root "install $dir" pacman -U --noconfirm "${pkgs[@]}"
-  rm -rf "$dest"
-}
+)
 
 # A running unit keeps the old binary until restarted, and the shell reloading mid-extraction fails.
 restart_running() {
