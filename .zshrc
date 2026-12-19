@@ -224,7 +224,7 @@ fi
 
 
 # Replace cat with bat when available
-command -v bat &>/dev/null && alias cat='bat --style header --style snip --style changes --style header'
+command -v bat &>/dev/null && alias cat='bat --style header'
 [ ! -x /usr/bin/yay ] && [ -x /usr/bin/paru ] && alias yay='paru'
 
 # Common use
