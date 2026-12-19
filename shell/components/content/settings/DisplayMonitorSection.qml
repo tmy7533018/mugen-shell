@@ -140,6 +140,7 @@ Rectangle {
             Common.ActionButton {
                 theme: section.theme
                 label: restartShellProcess.running ? "Restarting…" : "Restart shell"
+                enabled: !restartShellProcess.running
                 buttonWidth: 104
                 onClicked: {
                     section.restartYuraWindow()
