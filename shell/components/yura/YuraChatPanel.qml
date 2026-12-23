@@ -75,12 +75,12 @@ PanelWindow {
             if (yuraState.expanded) {
                 chatWindow.visible = true
                 chatHideTimer.stop()
-                chatWindow.grabWanted = true
+                chatWindow.keysWanted = true
                 chatWindow.setBarPanelOpen(true)
                 if (chatWindow.yuraState.flyFromX < 0) chatWindow.askOrbHome("launch")
             } else {
                 chatHideTimer.restart()
-                chatWindow.grabWanted = false
+                chatWindow.keysWanted = false
                 const content = contentLoader.item as Content.AiAssistantFloatingContent
                 if (content) content.modelDropdownOpen = false
             }
@@ -112,20 +112,22 @@ PanelWindow {
     // Ignore, not zero: the window must start at the true screen origin for bar-relative fly coords.
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Top
-    // The HyprlandFocusGrab below is what holds the keyboard; OnDemand only lets a click focus.
-    WlrLayershell.keyboardFocus: yuraState.expanded
-        ? WlrKeyboardFocus.OnDemand
-        : WlrKeyboardFocus.None
+    // Exclusive holds the keys against follow_mouse; dropping to OnDemand hands them to the window under the pointer.
+    WlrLayershell.keyboardFocus: !yuraState.expanded
+        ? WlrKeyboardFocus.None
+        : (chatWindow.keysWanted ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand)
 
-    // A click outside breaks the grab; onCleared releases the keyboard without closing the panel.
-    property bool grabWanted: false
+    property bool keysWanted: false
 
     property bool flying: false
 
-    HyprlandFocusGrab {
-        windows: [chatWindow]
-        active: yuraState.expanded && chatWindow.grabWanted
-        onCleared: chatWindow.grabWanted = false
+    // mugen-shell.lua posts this for every press, non-consuming, since the panel no longer sees presses that miss it.
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (event.name === "custom" && event.data === "mugen-shell:pointer-press" && !chatHover.hovered)
+                chatWindow.keysWanted = false
+        }
     }
 
     mask: Region {
@@ -270,10 +272,10 @@ PanelWindow {
 
         Component.onCompleted: x = yuraState.panelHiddenX
 
-        // Passive, so re-arming the grab still lets taps reach the input field underneath.
+        // Passive, so re-taking the keyboard still lets taps reach the input field underneath.
         TapHandler {
             onPressedChanged: if (pressed) {
-                chatWindow.grabWanted = true
+                chatWindow.keysWanted = true
                 chatWindow.noteActivity()
             }
         }
@@ -445,6 +447,7 @@ PanelWindow {
 
         // Not a full-fill hoverEnabled MouseArea: it would swallow hover and leave row states dead.
         HoverHandler {
+            id: chatHover
             onPointChanged: chatWindow.noteActivity()
         }
 
