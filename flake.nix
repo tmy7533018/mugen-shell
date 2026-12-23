@@ -308,10 +308,11 @@
             hypr-config-home = pkgs.runCommand "check-hypr-config-home" { } ''
               cat > stub.lua <<'LUA'
               local cmds = {}
-              local noop = function() end
+              local any
+              any = setmetatable({}, { __call = function() end, __index = function() return any end })
               hl = setmetatable({ on = function(_, fn) fn() end,
                                   exec_cmd = function(c) cmds[#cmds + 1] = c end },
-                                { __index = function() return noop end })
+                                { __index = function() return any end })
               MUGEN_CONFIG_HOME = os.getenv("FAKE_CONFIG_HOME")
               dofile(arg[1])
               for _, c in ipairs(cmds) do print(c) end
