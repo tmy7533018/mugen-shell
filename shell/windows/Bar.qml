@@ -72,10 +72,13 @@ PanelWindow {
         barWindow.visible = Qt.binding(() => !barWindow.fullscreenHidden)
     }
     // A Hyprland focus grab also holds the pointer and eats the click that ends it; OnDemand loses keys to follow_mouse.
-    WlrLayershell.keyboardFocus: (modeManager.wantsKeyboard && !barWindow.lockHidden)
+    WlrLayershell.keyboardFocus: (modeManager.wantsKeyboard && barWindow.keysWanted && !barWindow.lockHidden)
         ? WlrKeyboardFocus.Exclusive
         : (barWindow.handingFocusToPointer ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None)
     color: "transparent"
+
+    // With two Exclusive layers Hyprland refocuses nothing when one lets go, so yield to whoever took the keys.
+    property bool keysWanted: true
 
     // Hyprland focuses the window under the pointer on Exclusive -> OnDemand; straight to None it refocuses the previous one.
     property bool handingFocusToPointer: false
@@ -105,6 +108,8 @@ PanelWindow {
         id: escKeyHandler
         anchors.fill: parent
         focus: false
+
+        Window.onActiveChanged: if (!Window.active) barWindow.keysWanted = false
 
         Keys.onPressed: (event) => {
             if (modeManager.isMode("normal")) {
@@ -166,6 +171,7 @@ PanelWindow {
     Connections {
         target: modeManager
         function onCurrentModeChanged() {
+            barWindow.keysWanted = true
             // Every open, not just IPC: a click focuses the surface but leaves QML focus elsewhere, so Escape dies.
             if (modeManager.wantsKeyboard) {
                 // PanelWindow has no requestActivate(); Exclusive gives the surface focus, then push inward.
@@ -494,6 +500,7 @@ PanelWindow {
                 enabled: !modeManager.isMode("normal")
                 acceptedButtons: Qt.AllButtons
                 onPointChanged: modeManager.bump()
+                onActiveChanged: if (active) barWindow.keysWanted = true
             }
 
             WheelHandler {

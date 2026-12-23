@@ -457,6 +457,9 @@ PanelWindow {
             mapTarget: chatWindow.contentItem
         }
 
+        // With two Exclusive layers Hyprland refocuses nothing when one lets go, so yield to whoever took the keys.
+        Window.onActiveChanged: if (!Window.active) chatWindow.keysWanted = false
+
         Keys.onPressed: (event) => {
             if (event.key === Qt.Key_Escape) {
                 yuraState.close()
