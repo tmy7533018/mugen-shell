@@ -71,14 +71,34 @@ PanelWindow {
         barWindow.visible = false
         barWindow.visible = Qt.binding(() => !barWindow.fullscreenHidden)
     }
-    focusable: modeManager.wantsKeyboard
+    // A Hyprland focus grab also holds the pointer and eats the click that ends it; OnDemand loses keys to follow_mouse.
+    WlrLayershell.keyboardFocus: (modeManager.wantsKeyboard && !barWindow.lockHidden)
+        ? WlrKeyboardFocus.Exclusive
+        : (barWindow.handingFocusToPointer ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None)
     color: "transparent"
 
-    HyprlandFocusGrab {
-        windows: [barWindow]
-        // Clicking the bar does not hand the layer surface keyboard focus, so a panel that takes keys needs the grab.
-        // A module open at lock time would leave a grab pulling focus toward an unmapped bar.
-        active: modeManager.wantsKeyboard && !barWindow.lockHidden
+    // Hyprland focuses the window under the pointer on Exclusive -> OnDemand; straight to None it refocuses the previous one.
+    property bool handingFocusToPointer: false
+    Timer {
+        id: focusHandoffTimer
+        interval: 200
+        onTriggered: barWindow.handingFocusToPointer = false
+    }
+
+    function closeForPressElsewhere() {
+        if (!modeManager.wantsKeyboard || barBodyHover.hovered) return
+        barWindow.handingFocusToPointer = true
+        focusHandoffTimer.restart()
+        modeManager.closeAllModes()
+    }
+
+    // mugen-shell.lua posts this for every press, non-consuming, since the bar no longer sees presses that miss it.
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (event.name === "custom" && event.data === "mugen-shell:pointer-press")
+                barWindow.closeForPressElsewhere()
+        }
     }
 
     Item {
@@ -148,7 +168,7 @@ PanelWindow {
         function onCurrentModeChanged() {
             // Every open, not just IPC: a click focuses the surface but leaves QML focus elsewhere, so Escape dies.
             if (modeManager.wantsKeyboard) {
-                // PanelWindow has no requestActivate(); focusable + FocusGrab give focus, then push inward.
+                // PanelWindow has no requestActivate(); Exclusive gives the surface focus, then push inward.
                 Qt.callLater(() => {
                     escKeyHandler.forceActiveFocus()
                 })

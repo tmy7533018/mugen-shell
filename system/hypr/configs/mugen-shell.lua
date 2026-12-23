@@ -32,6 +32,11 @@ hl.config({
     },
 })
 
+-- An open bar panel holds the keyboard but not the pointer, so a press elsewhere reaches it only as this event.
+for _, button in ipairs({ "mouse:272", "mouse:273", "mouse:274" }) do
+    hl.bind(button, hl.dsp.event("mugen-shell:pointer-press"), { non_consuming = true })
+end
+
 hl.on("hyprland.start", function()
     -- One shell so the import lands first; graphical-session.target refuses a manual start, so the session target pulls it up.
     -- A bar that outlived the previous compositor keeps its address, and an active target won't pull one stuck at the start limit; a disabled bar stays off.
