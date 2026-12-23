@@ -187,10 +187,12 @@ PanelWindow {
         }
     }
 
-    // Input follows the animated body, not the stepped window, so the gap left while shrinking
-    // stays click-through instead of swallowing presses meant for the app underneath.
+    // The visible face plus the gap above it, so a pointer thrown at the screen edge still lands on the bar.
     mask: Region {
-        item: autoHide.hidden ? revealStrip : barBody
+        x: autoHide.hidden ? 0 : barBody.x + surface.x
+        y: 0
+        width: autoHide.hidden ? 0 : surface.width
+        height: autoHide.hidden ? 0 : Math.max(0, barBody.y + surface.y + surface.height)
         // A still pointer on the strip would get a Leave while the body slides in under it, and the bar would hide again.
         Region { item: autoHide.enabled ? revealStrip : null }
     }
